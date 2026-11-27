@@ -49,4 +49,10 @@ public class Admin extends BaseEntity {
 	public boolean isSuper() {
 		return adminLevel == AdminLevel.SUPER;
 	}
+
+	// user_id가 UNIQUE라 해제된 관리자를 다시 임명할 때는 새로 만들지 않고 기존행을 복구한다.
+	public void reappoint(AdminLevel adminLevel) {
+		restore();
+		this.adminLevel = adminLevel;
+	}
 }
