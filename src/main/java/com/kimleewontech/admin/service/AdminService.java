@@ -33,6 +33,11 @@ public class AdminService {
 		return adminRepository.findByUserIdAndDeletedAtIsNull(userId).map(Admin::getAdminLevel);
 	}
 
+	public Admin findAdmin(Long userId) {
+		return adminRepository.findByUserIdAndDeletedAtIsNull(userId)
+			.orElseThrow(() -> new BusinessException(ErrorCode.ADMIN_NOT_FOUND));
+	}
+
 	@Transactional
 	public AdminCreateResponse createAdmin(AdminCreateRequest request) {
 		User user = userService.findUser(request.getUserId());
@@ -57,8 +62,7 @@ public class AdminService {
 			throw new BusinessException(ErrorCode.CANNOT_REVOKE_SELF);
 		}
 
-		Admin admin = adminRepository.findByUserIdAndDeletedAtIsNull(userId)
-			.orElseThrow(() -> new BusinessException(ErrorCode.ADMIN_NOT_FOUND));
+		Admin admin = findAdmin(userId);
 		admin.softDelete(loginUserId);
 	}
 }

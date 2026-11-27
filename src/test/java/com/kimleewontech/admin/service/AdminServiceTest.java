@@ -51,7 +51,7 @@ class AdminServiceTest {
 		return user;
 	}
 
-	// === isAdmin / findAdminLevel (로그인용) ===
+	// === isAdmin / findAdminLevel / findAdmin (다른 도메인용) ===
 
 	@Test
 	void 관리자로_등록된_회원이면_true() {
@@ -83,6 +83,24 @@ class AdminServiceTest {
 		assertThat(adminService.findAdminLevel(2L)).isEmpty();
 	}
 
+	@Test
+	void 관리자면_관리자_엔티티를_반환() {
+		Admin admin = mock(Admin.class);
+		given(adminRepository.findByUserIdAndDeletedAtIsNull(1L)).willReturn(Optional.of(admin));
+
+		assertThat(adminService.findAdmin(1L)).isSameAs(admin);
+	}
+
+	@Test
+	void 관리자가_아니면_ADMIN_NOT_FOUND() {
+		given(adminRepository.findByUserIdAndDeletedAtIsNull(2L)).willReturn(Optional.empty());
+
+		assertThatThrownBy(() -> adminService.findAdmin(2L))
+			.isInstanceOf(BusinessException.class)
+			.extracting("errorCode")
+			.isEqualTo(ErrorCode.ADMIN_NOT_FOUND);
+	}
+
 	// === createAdmin (임명) ===
 
 	@Test
@@ -110,17 +128,14 @@ class AdminServiceTest {
 		revokedAdmin.softDelete(LOGIN_USER_ID);
 
 		given(userService.findUser(USER_ID)).willReturn(user);
-
 		given(adminRepository.findByUserId(USER_ID)).willReturn(Optional.of(revokedAdmin));
 
-		//when
+		// when
 		AdminCreateResponse response = adminService.createAdmin(createRequest(AdminLevel.SUPER));
 
-		//then
+		// then
 		assertThat(revokedAdmin.isDeleted()).isFalse();
-
 		assertThat(response.getAdminLevel()).isEqualTo(AdminLevel.SUPER);
-
 		then(adminRepository).should(never()).save(any(Admin.class));
 	}
 
@@ -131,12 +146,13 @@ class AdminServiceTest {
 		Admin activeAdmin = Admin.create(user, AdminLevel.MANAGER);
 
 		given(userService.findUser(USER_ID)).willReturn(user);
-
 		given(adminRepository.findByUserId(USER_ID)).willReturn(Optional.of(activeAdmin));
 
 		// when & then
-		assertThatThrownBy(() -> adminService.createAdmin(createRequest(AdminLevel.SUPER))).isInstanceOf(
-			BusinessException.class).extracting("errorCode").isEqualTo(ErrorCode.ALREADY_ADMIN);
+		assertThatThrownBy(() -> adminService.createAdmin(createRequest(AdminLevel.SUPER)))
+			.isInstanceOf(BusinessException.class)
+			.extracting("errorCode")
+			.isEqualTo(ErrorCode.ALREADY_ADMIN);
 	}
 
 	@Test
@@ -145,9 +161,10 @@ class AdminServiceTest {
 		given(userService.findUser(USER_ID)).willThrow(new BusinessException(ErrorCode.USER_NOT_FOUND));
 
 		// when & then
-		assertThatThrownBy(() -> adminService.createAdmin(createRequest(AdminLevel.MANAGER))).isInstanceOf(
-			BusinessException.class).extracting("errorCode").isEqualTo(ErrorCode.USER_NOT_FOUND);
-
+		assertThatThrownBy(() -> adminService.createAdmin(createRequest(AdminLevel.MANAGER)))
+			.isInstanceOf(BusinessException.class)
+			.extracting("errorCode")
+			.isEqualTo(ErrorCode.USER_NOT_FOUND);
 		then(adminRepository).should(never()).save(any(Admin.class));
 	}
 
@@ -157,7 +174,6 @@ class AdminServiceTest {
 	void 관리자를_해제하면_해제시각과_해제한_관리자가_기록됨() {
 		// given
 		Admin activeAdmin = Admin.create(mock(User.class), AdminLevel.MANAGER);
-
 		given(adminRepository.findByUserIdAndDeletedAtIsNull(USER_ID)).willReturn(Optional.of(activeAdmin));
 
 		// when
@@ -165,26 +181,27 @@ class AdminServiceTest {
 
 		// then
 		assertThat(activeAdmin.isDeleted()).isTrue();
-
 		assertThat(activeAdmin.getDeletedBy()).isEqualTo(LOGIN_USER_ID);
 	}
 
 	@Test
 	void 자기_자신을_해제하면_CANNOT_REVOKE_SELF() {
 		// when & then
-		assertThatThrownBy(() -> adminService.removeAdmin(LOGIN_USER_ID, LOGIN_USER_ID)).isInstanceOf(
-			BusinessException.class).extracting("errorCode").isEqualTo(ErrorCode.CANNOT_REVOKE_SELF);
+		assertThatThrownBy(() -> adminService.removeAdmin(LOGIN_USER_ID, LOGIN_USER_ID))
+			.isInstanceOf(BusinessException.class)
+			.extracting("errorCode")
+			.isEqualTo(ErrorCode.CANNOT_REVOKE_SELF);
 		then(adminRepository).shouldHaveNoInteractions();
 	}
 
 	@Test
 	void 관리자가_아닌_회원을_해제하면_ADMIN_NOT_FOUND() {
 		// given
-
 		given(adminRepository.findByUserIdAndDeletedAtIsNull(USER_ID)).willReturn(Optional.empty());
 
 		// when & then
-		assertThatThrownBy(() -> adminService.removeAdmin(LOGIN_USER_ID, USER_ID)).isInstanceOf(BusinessException.class)
+		assertThatThrownBy(() -> adminService.removeAdmin(LOGIN_USER_ID, USER_ID))
+			.isInstanceOf(BusinessException.class)
 			.extracting("errorCode")
 			.isEqualTo(ErrorCode.ADMIN_NOT_FOUND);
 	}
