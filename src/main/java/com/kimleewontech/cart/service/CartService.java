@@ -54,6 +54,19 @@ public class CartService {
 
 	}
 
+	// 장바구니가 있으면 반환, 없으면 새로 만들어 저장 (담기에서만 사용)
+	// 흐름: 내 장바구니 조회 -> 있으면 반환, 없으면 회원 조회 후 생성 및 저장
+	private Cart findOrCreateCart(Long userId) {
+		Optional<Cart> cart = cartRepository.findByUserId(userId);
+		if (cart.isPresent()) {
+			return cart.get();
+		}
+
+		// 없거나 탈퇴 회원이면 회원쪽에서 USER_NOT_FOUND
+		Cart newCart = Cart.create(userService.findUser(userId));
+		return cartRepository.save(newCart);
+	}
+
 	// 장바구니 담기 API
 	@Transactional
 	public CartItemCreateResponse createCartItem(Long userId, CartItemCreateRequest request) {
