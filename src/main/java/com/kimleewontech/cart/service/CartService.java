@@ -37,7 +37,7 @@ public class CartService {
 	private final UserService userService;
 
 	// 내 장바구니 조회 API
-	// 필요: Product 엔티티(getName, getPrice, get
+	// 필요: Product 엔티티(getName, getPrice, getStock) - 응답 변환에서 사용
 	public CartResponse findCart(Long userId) {
 
 		// 1. 내 장바구니 조회 -> 없으면 빈 응답(조회만으로는 장바구니 만들지 않음)
