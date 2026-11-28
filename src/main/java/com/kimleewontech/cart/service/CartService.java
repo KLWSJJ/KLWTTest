@@ -7,7 +7,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.kimleewontech.cart.dto.request.CartItemCreateRequest;
+import com.kimleewontech.cart.dto.request.CartItemUpdateRequest;
 import com.kimleewontech.cart.dto.response.CartItemCreateResponse;
+import com.kimleewontech.cart.dto.response.CartItemUpdateResponse;
 import com.kimleewontech.cart.dto.response.CartResponse;
 import com.kimleewontech.cart.entity.Cart;
 import com.kimleewontech.cart.entity.CartItem;
@@ -102,6 +104,24 @@ public class CartService {
 		CartItem savedCartItem = cartItemRepository.save(cartItem);
 		return CartItemCreateResponse.from(savedCartItem);
 
+	}
+
+	// 장바구니 항목 수량 변경 API
+	// 흐름: 내 장바구니 항목조회(없거나 남의 것이면 404) -> 수량 변경 -> 응답
+	@Transactional
+	public CartItemUpdateResponse updateCartItemQuantity(Long userId, Long cartItemId, CartItemUpdateRequest request) {
+
+		// 1. 내 장바구니의 항목인지 함께 조회 (남의 항목이면 존재여부를 숨기고 404)
+		Optional<CartItem> cartItem = cartItemRepository.findByIdAndCartUserId(cartItemId, userId);
+		if (cartItem.isEmpty()) {
+			throw new BusinessException(ErrorCode.CART_ITEM_NOT_FOUND);
+		}
+
+		// 2. 수량 변경
+		cartItem.get().updateQuantity(request.getQuantity());
+
+		// 3. 응답으로 변환
+		return CartItemUpdateResponse.from(cartItem.get());
 	}
 }
 
