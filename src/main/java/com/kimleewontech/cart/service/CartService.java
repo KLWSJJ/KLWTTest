@@ -116,12 +116,18 @@ public class CartService {
 		if (cartItem.isEmpty()) {
 			throw new BusinessException(ErrorCode.CART_ITEM_NOT_FOUND);
 		}
+		CartItem foundCartItem = cartItem.get();
 
-		// 2. 수량 변경
-		cartItem.get().updateQuantity(request.getQuantity());
+		// 2. 바꿀 수량이 상품 재고보다 많으면 409
+		if (request.getQuantity() > foundCartItem.getProduct().getStock()) {
+			throw new BusinessException(ErrorCode.OUT_OF_STOCK);
+		}
 
-		// 3. 응답으로 변환
-		return CartItemUpdateResponse.from(cartItem.get());
+		// 3. 수량 변경 (변경 감지로 자동 UPDATE -> save 필요없음)
+		foundCartItem.updateQuantity(request.getQuantity());
+
+		// 4. 응답으로 변환
+		return CartItemUpdateResponse.from(foundCartItem);
 	}
 }
 
