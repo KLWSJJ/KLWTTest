@@ -35,7 +35,7 @@ public class CartService {
 	private final UserService userService;
 
 	// 내 장바구니 조회 API
-	// 필요: Product 엔티티(getName, getPrice, get
+	// 필요: Product 엔티티(getName, getPrice, getStock) - 응답 변환에서 사용
 	public CartResponse findCart(Long userId) {
 
 		// 1. 내 장바구니 조회 -> 없으면 빈 응답(조회만으로는 장바구니 만들지 않음)
@@ -50,6 +50,19 @@ public class CartService {
 		List<CartItem> cartItems = cartItemRepository.findAllWithProductByCartId(cartId);
 		return CartResponse.of(cartId, cartItems);
 
+	}
+
+	// 장바구니가 있으면 반환, 없으면 새로 만들어 저장 (담기에서만 사용)
+	// 흐름: 내 장바구니 조회 -> 있으면 반환, 없으면 회원 조회 후 생성 및 저장
+	private Cart findOrCreateCart(Long userId) {
+		Optional<Cart> cart = cartRepository.findByUserId(userId);
+		if (cart.isPresent()) {
+			return cart.get();
+		}
+
+		// 없거나 탈퇴 회원이면 회원쪽에서 USER_NOT_FOUND
+		Cart newCart = Cart.create(userService.findUser(userId));
+		return cartRepository.save(newCart);
 	}
 
 	// 장바구니 담기 API
