@@ -53,4 +53,8 @@ public class User extends BaseEntity {
 			.phone(phone)
 			.build();
 	}
+
+	public void changePhone(String phone) {
+		this.phone = phone;
+	}
 }
