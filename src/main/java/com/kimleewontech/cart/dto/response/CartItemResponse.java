@@ -2,6 +2,7 @@ package com.kimleewontech.cart.dto.response;
 
 import com.kimleewontech.cart.entity.CartItem;
 import com.kimleewontech.product.entity.Product;
+import com.kimleewontech.product.enums.ProductStatus;
 
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -28,7 +29,8 @@ public class CartItemResponse {
 		Product product = cartItem.getProduct();
 
 		int subtotal = product.getPrice() * cartItem.getQuantity();
-		boolean soldOut = product.getStock() <= 0;
+		// 품절: SOLDOUT이거나 재고 0 (담기와 같은 기준)
+		boolean soldOut = product.getStatus() == ProductStatus.SOLDOUT || product.getStock() <= 0;
 
 		return new CartItemResponse(
 			cartItem.getId(),
