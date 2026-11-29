@@ -29,7 +29,8 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "orders", indexes = {
 	@Index(name = "idx_orders_user_id_created_at", columnList = "user_id, created_at"),
-	@Index(name = "idx_orders_paid_at", columnList = "paid_at")
+	@Index(name = "idx_orders_paid_at", columnList = "paid_at"),
+	@Index(name = "idx_orders_status_created_at", columnList = "status, created_at") // 스케줄러 만료 대상 조회용
 })
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Order extends BaseEntity {

@@ -1,5 +1,6 @@
 package com.kimleewontech.order.service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -138,6 +139,31 @@ public class OrderService {
 
 		// 엔티티 -> dto
 		return OrderCreateResponse.from(order);
+	}
+
+	/**
+	 * 결제대기 주문을 취소하고 주문 항목별 재고를 복구한다. (스케줄러 만료 처리)
+	 *
+	 * <p>그사이 결제됐거나 이미 취소된 주문이면 아무것도 하지 않는다.
+	 *
+	 * @param orderId 만료 대상 주문 ID
+	 * @throws BusinessException PRODUCT_NOT_FOUND 재고를 복구할 상품이 없는 경우 (취소도 함께 롤백)
+	 */
+	@Transactional
+	public void cancelPendingOrder(Long orderId) {
+		// 조건부 UPDATE: 0건이면 그사이 결제됐거나 이미 취소된 주문이라 아무것도 하지 않음
+		int updatedRows = orderRepository.cancelIfPending(orderId, LocalDateTime.now());
+		if (updatedRows == 0) {
+			return;
+		}
+
+		// 주문 항목별 재고 복구 (상품 ID 순)
+		List<OrderItem> orderItems = orderItemRepository.findAllByOrder_IdOrderByProduct_IdAsc(orderId);
+		for (OrderItem orderItem : orderItems) {
+			productService.restoreStock(orderItem.getProduct().getId(), orderItem.getQuantity());
+		}
+
+		// TODO (2단계) payments READY → CANCELLED
 	}
 
 }
