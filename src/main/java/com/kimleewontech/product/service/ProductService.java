@@ -6,10 +6,14 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.kimleewontech.admin.entity.Admin;
+import com.kimleewontech.admin.service.AdminService;
 import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.product.dto.info.ProductOrderInfo;
+import com.kimleewontech.product.dto.request.ProductCreateRequest;
 import com.kimleewontech.product.dto.request.ProductStockUpdateRequest;
+import com.kimleewontech.product.dto.response.ProductCreateResponse;
 import com.kimleewontech.product.dto.response.ProductStockUpdateResponse;
 import com.kimleewontech.product.entity.Product;
 import com.kimleewontech.product.repository.ProductRepository;
@@ -23,6 +27,7 @@ public class ProductService {
 
 	// 속성
 	private final ProductRepository productRepository;
+	private final AdminService adminService;
 
 	// 기능 : 주문 생성 시 상품 재고 차감
 	@Transactional
@@ -121,5 +126,29 @@ public class ProductService {
 	public Product findProduct(Long productId) {
 		return productRepository.findByIdAndDeletedAtIsNull(productId)
 			.orElseThrow(() -> new BusinessException(ErrorCode.PRODUCT_NOT_FOUND));
+	}
+
+	// 기능 : 관리자 상품 등록
+	@Transactional
+	public ProductCreateResponse createProduct(Long userId, ProductCreateRequest request) {
+		// 상품을 등록하는 관리자 조회
+		Admin admin = adminService.findAdmin(userId);
+
+		// 상품 객체 생성
+		Product product = Product.create(
+			admin,
+			request.getName(),
+			request.getPrice(),
+			request.getStock(),
+			request.getStatus(),
+			request.getDescription(),
+			request.getImageUrl()
+		);
+
+		// 상품 DB 저장
+		Product savedProduct = productRepository.save(product);
+
+		// 저장된 상품 정보를 응답 DTO로 변환하여 반환
+		return ProductCreateResponse.from(savedProduct);
 	}
 }

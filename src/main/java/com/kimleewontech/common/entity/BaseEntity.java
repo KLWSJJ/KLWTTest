@@ -23,7 +23,7 @@ public abstract class BaseEntity {
 	private LocalDateTime createdAt;
 
 	@CreatedBy
-	@Column(nullable = false, updatable = false)
+	@Column(updatable = false)
 	private Long createdBy;
 
 	@LastModifiedDate
@@ -31,7 +31,7 @@ public abstract class BaseEntity {
 	private LocalDateTime updatedAt;
 
 	@LastModifiedBy
-	@Column(nullable = false)
+	@Column
 	private Long updatedBy;
 
 	@Column
