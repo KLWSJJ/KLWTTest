@@ -19,4 +19,8 @@ public interface CartItemRepository extends JpaRepository<CartItem, Long> {
 
 	// 같은 장바구니에 같은 상품이 이미 담겨있는지 조회(UK(cart_id, product_id)라 최대 1개)
 	Optional<CartItem> findByCartIdAndProductId(Long cartId, Long productId);
+
+	// 내 장바구니에 속한 항목만 조회
+	// 없거나 남의 항목이면 Optional.empty -> Service에서 404
+	Optional<CartItem> findByIdAndCartUserId(Long cartItemId, Long userId);
 }
