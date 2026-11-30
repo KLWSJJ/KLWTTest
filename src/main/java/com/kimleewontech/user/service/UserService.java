@@ -1,5 +1,8 @@
 package com.kimleewontech.user.service;
 
+import org.springframework.data.domain.AuditorAware;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 public class UserService {
 	// 속성
 	private final UserRepository userRepository;
+	private final AuditorAware<Long> auditorAware;
 
 	// 기능
 	// 1. 내 정보 조회
@@ -38,6 +42,30 @@ public class UserService {
 	public User findUser(Long userId) {
 		return userRepository.findByIdAndDeletedAtIsNull(userId)
 			.orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+	}
+
+	// 4. 회원 목록 조회 (다른 도메인 공용, 이름·이메일 검색)
+	public Page<User> findUsers(String keyword, Pageable pageable) {
+
+		// 1. 검색어 정리 (없으면 빈 문자열 → 전체 조회)
+		String searchKeyword = (keyword == null) ? "" : keyword.trim();
+
+		// 2. 탈퇴하지 않은 회원 중 검색 + 페이징 조회
+		return userRepository.findUsersByKeyword(searchKeyword, pageable);
+	}
+
+	// 5. 회원 삭제 (다른 도메인 공용)
+	@Transactional
+	public void removeUser(Long userId) {
+
+		// 1. 회원 조회
+		User user = findUser(userId);
+
+		// 2. 삭제한 사람 (현재 로그인한 회원 id, 없으면 0)
+		Long deletedBy = auditorAware.getCurrentAuditor().orElse(0L);
+
+		// 3. 소프트 삭제 (deleted_at, deleted_by 기록)
+		user.softDelete(deletedBy);
 	}
 
 }
