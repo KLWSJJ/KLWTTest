@@ -41,7 +41,7 @@ public class UserRemoveFacade {
 
 		// 3. 관리자 여부 확인 (관리자 → ADMIN_USER)
 		if (adminService.isAdmin(userId)) {
-			throw new BusinessException(ErrorCode.ADMIN_USER);
+			throw new BusinessException(ErrorCode.CANNOT_DELETE_ADMIN_USER);
 		}
 
 		// 4. 진행 중인 주문 확인 (있음 → ORDER_IN_PROGRESS)
