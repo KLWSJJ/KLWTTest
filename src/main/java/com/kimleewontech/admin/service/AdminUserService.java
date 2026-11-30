@@ -28,7 +28,7 @@ public class AdminUserService {
 	@Transactional
 	public void removeUser(Long userId) {
 		if (adminService.isAdmin(userId)) {
-			throw new BusinessException(ErrorCode.ADMIN_USER);
+			throw new BusinessException(ErrorCode.CANNOT_DELETE_ADMIN_USER);
 		}
 		if (orderService.hasOrderInProgress(userId)) {
 			throw new BusinessException(ErrorCode.ORDER_IN_PROGRESS);
