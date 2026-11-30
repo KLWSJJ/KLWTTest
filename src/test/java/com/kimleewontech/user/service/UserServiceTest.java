@@ -14,7 +14,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
+import com.kimleewontech.common.security.password.EncodedPassword;
+import com.kimleewontech.user.dto.request.UserUpdateRequest;
 import com.kimleewontech.user.dto.response.UserFindResponse;
+import com.kimleewontech.user.dto.response.UserUpdateResponse;
 import com.kimleewontech.user.entity.User;
 import com.kimleewontech.user.repository.UserRepository;
 
@@ -77,5 +80,25 @@ class UserServiceTest {
 		assertThat(response.getEmail()).isEqualTo("spa@example.com");
 		assertThat(response.getPhone()).isEqualTo("01012345678");
 		assertThat(response.getCreatedAt()).isEqualTo(createdAt);
+	}
+
+	// ===== 내 정보 변경 =====
+
+	@Test
+	void 내정보변경_성공시_전화번호가_변경되고_응답에_반영() {
+		// given
+		User user = User.create("김스파", "spa@example.com", mock(EncodedPassword.class), "01012345678");
+		UserUpdateRequest request = mock(UserUpdateRequest.class);
+		given(request.getPhone()).willReturn("01099998888");
+		given(userRepository.findByIdAndDeletedAtIsNull(5L)).willReturn(Optional.of(user));
+
+		// when
+		UserUpdateResponse response = userService.updateMyInfo(5L, request);
+
+		// then
+		assertThat(user.getPhone()).isEqualTo("01099998888");
+		assertThat(response.getPhone()).isEqualTo("01099998888");
+		assertThat(response.getName()).isEqualTo("김스파");
+		assertThat(response.getEmail()).isEqualTo("spa@example.com");
 	}
 }

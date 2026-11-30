@@ -42,7 +42,7 @@ public class Product extends BaseEntity {
 
 	// 상품 판매 가격 (원 단위, 0 이상)
 	@Column(nullable = false)
-	private Integer price;
+	private Long price;
 
 	// 판매 가능한 재고 수량 (0 이상)
 	// 주문 생성 시 차감하고 주문 취소 및 환불 시 복구
@@ -63,7 +63,7 @@ public class Product extends BaseEntity {
 	// 생성자
 	// 정적 팩토리 메서드를 통해서만 상품을 생성하도록 제한
 	@Builder(access = AccessLevel.PRIVATE)
-	private Product(Admin admin, String name, Integer price, Integer stock, ProductStatus status, String description,
+	private Product(Admin admin, String name, Long price, Integer stock, ProductStatus status, String description,
 		String imageUrl) {
 		this.admin = admin;
 		this.name = name;
@@ -76,7 +76,7 @@ public class Product extends BaseEntity {
 
 	// 기능
 	// 상품 생성 (입력값 검증 및 초기 판매 상태 설정)
-	public static Product create(Admin admin, String name, Integer price, Integer stock,
+	public static Product create(Admin admin, String name, Long price, Integer stock,
 		ProductStatus status, String description, String imageUrl) {
 
 		// 상품 가격은 필수이며 0 이상이어야 함

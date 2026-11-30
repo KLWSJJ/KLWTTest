@@ -5,7 +5,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
+import com.kimleewontech.user.dto.request.UserUpdateRequest;
 import com.kimleewontech.user.dto.response.UserFindResponse;
+import com.kimleewontech.user.dto.response.UserUpdateResponse;
 import com.kimleewontech.user.entity.User;
 import com.kimleewontech.user.repository.UserRepository;
 
@@ -24,9 +26,18 @@ public class UserService {
 		return UserFindResponse.from(findUser(userId));
 	}
 
-	// 2. 회원 조회
+	// 2. 내 정보 변경
+	@Transactional
+	public UserUpdateResponse updateMyInfo(Long userId, UserUpdateRequest request) {
+		User user = findUser(userId);
+		user.updatePhone(request.getPhone());
+		return UserUpdateResponse.from(user);
+	}
+
+	// 3. 회원 조회
 	public User findUser(Long userId) {
 		return userRepository.findByIdAndDeletedAtIsNull(userId)
 			.orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 	}
+
 }

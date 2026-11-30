@@ -2,14 +2,19 @@ package com.kimleewontech.product.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.kimleewontech.common.response.ApiResponse;
+import com.kimleewontech.common.security.auth.AuthMember;
+import com.kimleewontech.product.dto.request.ProductCreateRequest;
 import com.kimleewontech.product.dto.request.ProductStockUpdateRequest;
+import com.kimleewontech.product.dto.response.ProductCreateResponse;
 import com.kimleewontech.product.dto.response.ProductStockUpdateResponse;
 import com.kimleewontech.product.service.ProductService;
 
@@ -34,5 +39,17 @@ public class AdminProductController {
 
 		// 공통 응답 형식으로 변환하여 반환
 		return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.ok(response, HttpStatus.OK));
+	}
+
+	// 기능 : 관리자 상품 등록
+	@PostMapping
+	public ResponseEntity<ApiResponse<ProductCreateResponse>> createProduct(
+		@AuthenticationPrincipal AuthMember authMember,
+		@Valid @RequestBody ProductCreateRequest request) {
+		// 상품 등록 서비스 호출
+		ProductCreateResponse response = productService.createProduct(authMember.getMemberId(), request);
+
+		// 공통 응답 형식으로 변환하여 반환
+		return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(response, HttpStatus.CREATED));
 	}
 }
