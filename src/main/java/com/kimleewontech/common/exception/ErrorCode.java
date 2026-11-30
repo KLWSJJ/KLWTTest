@@ -36,6 +36,7 @@ public enum ErrorCode {
 	CART_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "CART_001", "장바구니 항목을 찾을 수 없습니다."),
 
 	//주문
+	ORDER_AMOUNT_INVALID(HttpStatus.BAD_REQUEST, "ORDER_001", "결제 금액이 0원인 주문은 생성할 수 없습니다."),
 
 	//결제
 
