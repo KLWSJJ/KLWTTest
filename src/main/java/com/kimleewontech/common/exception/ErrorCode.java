@@ -43,7 +43,10 @@ public enum ErrorCode {
 	ALREADY_ADMIN(HttpStatus.CONFLICT, "ADMIN_001", "이미 관리자인 회원입니다."),
 	ADMIN_NOT_FOUND(HttpStatus.NOT_FOUND, "ADMIN_002", "관리자가 아니거나 이미 해제된 회원입니다."),
 	CANNOT_REVOKE_SELF(HttpStatus.CONFLICT, "ADMIN_003", "자기 자신은 관리자에서 해제할 수 없습니다."),
-
+	CANNOT_DELETE_ADMIN_USER(
+		HttpStatus.CONFLICT, "ADMIN_004", "관리자로 임명된 회원은 삭제할 수 없습니다. 먼저 관리자에서 해제해 주세요."
+	),
+	ORDER_IN_PROGRESS(HttpStatus.CONFLICT, "ADMIN_005", "진행 중인 주문이 있는 회원입니다."),
 	;
 
 	private final HttpStatus status;
