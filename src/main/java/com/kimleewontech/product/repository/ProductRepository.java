@@ -3,11 +3,14 @@ package com.kimleewontech.product.repository;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import com.kimleewontech.product.dto.response.ProductCustomerPageResponse;
 import com.kimleewontech.product.entity.Product;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
@@ -54,4 +57,21 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
 	// 삭제되지 않은 상품 단건 조회
 	Optional<Product> findByIdAndDeletedAtIsNull(Long productId);
+
+	// 상품 목록 조회 (검색 · 재고 · 상태 필터 + 페이징), 목록에 필요한 컬럼만 DTO로 바로 조회
+	// 고객 상품 목록 조회: 삭제 · 판매 중단 제외, 목록에 필요한 컬럼만 DTO로 조회
+	@Query("""
+			SELECT new com.kimleewontech.product.dto.response.ProductCustomerPageResponse(
+				p.id,
+				p.name,
+				p.price,
+				p.imageUrl,
+				CASE WHEN p.status = com.kimleewontech.product.enums.ProductStatus.SOLDOUT THEN true ELSE false END
+			)
+			FROM Product p
+			WHERE p.deletedAt IS NULL
+			  AND p.status <> com.kimleewontech.product.enums.ProductStatus.DISCONTINUED
+			  AND (:keyword IS NULL OR p.name LIKE CONCAT('%', :keyword, '%'))
+		""")
+	Page<ProductCustomerPageResponse> searchProducts(Pageable pageable, @Param("keyword") String keyword);
 }
