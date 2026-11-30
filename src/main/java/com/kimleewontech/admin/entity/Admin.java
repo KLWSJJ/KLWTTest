@@ -1,5 +1,7 @@
 package com.kimleewontech.admin.entity;
 
+import java.time.LocalDateTime;
+
 import com.kimleewontech.admin.enums.AdminLevel;
 import com.kimleewontech.common.entity.BaseEntity;
 import com.kimleewontech.user.entity.User;
@@ -38,10 +40,15 @@ public class Admin extends BaseEntity {
 	@Column(name = "admin_level", nullable = false, length = 20)
 	private AdminLevel adminLevel;
 
+	// 임명시각, 재임명하면 갱신된다.
+	@Column(name = "appointed_at")
+	private LocalDateTime appointedAt;
+
 	@Builder(access = AccessLevel.PRIVATE)
 	private Admin(User user, AdminLevel adminLevel) {
 		this.user = user;
 		this.adminLevel = adminLevel;
+		this.appointedAt = LocalDateTime.now();
 	}
 
 	public static Admin create(User user, AdminLevel adminLevel) {
@@ -50,5 +57,12 @@ public class Admin extends BaseEntity {
 
 	public boolean isSuper() {
 		return adminLevel == AdminLevel.SUPER;
+	}
+
+	// user_id가 UNIQUE라 해제된 관리자를 다시 임명할 때는 새로 만들지 않고 기존행을 복구한다.
+	public void reappoint(AdminLevel adminLevel) {
+		restore();
+		this.adminLevel = adminLevel;
+		this.appointedAt = LocalDateTime.now();
 	}
 }

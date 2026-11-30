@@ -57,10 +57,17 @@ public class SecurityConfig {
 
 			// 권한
 			.authorizeHttpRequests(auth -> auth
+				.requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
 				.requestMatchers("/api/auth/signup", "/api/auth/login").permitAll()
 				.requestMatchers(HttpMethod.GET, "/api/customer/products", "/api/customer/products/**").permitAll()
+				.requestMatchers(
+					"/api/customer/carts/**",
+					"/api/customer/orders/**",
+					"/api/customer/payments/**"
+				).hasRole("USER")
 				.requestMatchers("/api/admin/admins/**").hasAuthority("ADMIN_SUPER")
 				.requestMatchers("/api/admin/**").hasRole("ADMIN")
+
 				.anyRequest().authenticated()
 			)
 			.addFilterBefore(new JwtAuthFilter(jwtProvider), UsernamePasswordAuthenticationFilter.class)
