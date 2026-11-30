@@ -161,5 +161,22 @@ public class CartService {
 		// 2. 실제 삭제 (cart_items는 다시 담을 때 UNIQUE 충돌을 막을려고 소프트 삭제하지 않음)
 		cartItemRepository.delete(cartItem.get());
 	}
+
+	// 회원 탈퇴&삭제 시 장바구니 비우기 (회원 & 관리자 영역 호출)
+	// 흐름: 회원의 장바구니 조회 -> 없으면 끝
+	// 있으면 항목 전체 실제 삭제
+	@Transactional
+	public void clearCartByUser(Long userId) {
+
+		// 1. 회원의 장바구니 조회
+		// 한 번도 안 담았으면 없을 수 있음 -> 에러 X
+		Optional<Cart> cart = cartRepository.findByUserId(userId);
+		if (cart.isEmpty()) {
+			return;
+		}
+
+		// 2. 그 장바구니의 항목 전부 삭제
+		cartItemRepository.deleteAllByCartId(cart.get().getId());
+	}
 }
 
