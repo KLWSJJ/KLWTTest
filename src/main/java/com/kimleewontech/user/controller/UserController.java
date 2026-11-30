@@ -22,7 +22,7 @@ import lombok.RequiredArgsConstructor;
 
 @Getter
 @RestController
-@RequestMapping("/api/customer/user/me")
+@RequestMapping("/api/customer/users/me")
 @RequiredArgsConstructor
 public class UserController {
 	// 속성
