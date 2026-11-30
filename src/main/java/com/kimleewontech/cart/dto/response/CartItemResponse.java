@@ -17,7 +17,7 @@ public class CartItemResponse {
 	private final Long productId;
 	private final String productName;
 	// 현재 판매가
-	private final int price;
+	private final long price;
 	private final int quantity;
 	// price x quantity
 	private final int subtotal;
