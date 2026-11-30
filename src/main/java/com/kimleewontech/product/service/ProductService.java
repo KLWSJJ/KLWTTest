@@ -13,8 +13,10 @@ import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.product.dto.info.ProductOrderInfo;
 import com.kimleewontech.product.dto.request.ProductCreateRequest;
 import com.kimleewontech.product.dto.request.ProductStockUpdateRequest;
+import com.kimleewontech.product.dto.request.ProductUpdateRequest;
 import com.kimleewontech.product.dto.response.ProductCreateResponse;
 import com.kimleewontech.product.dto.response.ProductStockUpdateResponse;
+import com.kimleewontech.product.dto.response.ProductUpdateResponse;
 import com.kimleewontech.product.entity.Product;
 import com.kimleewontech.product.repository.ProductRepository;
 
@@ -150,5 +152,28 @@ public class ProductService {
 
 		// 저장된 상품 정보를 응답 DTO로 변환하여 반환
 		return ProductCreateResponse.from(savedProduct);
+	}
+
+	// 기능 : 관리자 상품 정보 수정
+	@Transactional
+	public ProductUpdateResponse updateProduct(Long productId, ProductUpdateRequest request) {
+		// 상품 정보 수정 시 재고 변경 요청 차단
+		if (request.getStock() != null) {
+			throw new BusinessException(ErrorCode.STOCK_NOT_ALLOWED);
+		}
+
+		// 삭제되지 않은 상품 조회 및 존재하지 않을 경우 예외 처리
+		Product product = findProduct(productId);
+
+		// 전달받은 상품 정보만 변경
+		product.updateProduct(
+			request.getName(),
+			request.getPrice(),
+			request.getDescription(),
+			request.getImageUrl()
+		);
+
+		// 변경된 상품 정보를 응답 DTO로 변환하여 반환
+		return ProductUpdateResponse.from(product);
 	}
 }

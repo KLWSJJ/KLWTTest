@@ -15,7 +15,9 @@ import com.kimleewontech.common.security.auth.AuthMember;
 import com.kimleewontech.product.dto.request.ProductCreateRequest;
 import com.kimleewontech.product.dto.request.ProductStockUpdateRequest;
 import com.kimleewontech.product.dto.response.ProductCreateResponse;
+import com.kimleewontech.product.dto.request.ProductUpdateRequest;
 import com.kimleewontech.product.dto.response.ProductStockUpdateResponse;
+import com.kimleewontech.product.dto.response.ProductUpdateResponse;
 import com.kimleewontech.product.service.ProductService;
 
 import jakarta.validation.Valid;
@@ -36,6 +38,18 @@ public class AdminProductController {
 		@Valid @RequestBody ProductStockUpdateRequest request) {
 		// 상품 재고 변경 서비스 호출
 		ProductStockUpdateResponse response = productService.updateStock(productId, request);
+
+		// 공통 응답 형식으로 변환하여 반환
+		return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.ok(response, HttpStatus.OK));
+	}
+
+	// 기능 : 관리자 상품 정보 수정
+	@PatchMapping("/{productId}")
+	public ResponseEntity<ApiResponse<ProductUpdateResponse>> updateProduct(
+		@PathVariable Long productId,
+		@Valid @RequestBody ProductUpdateRequest request) {
+		// 상품 정보 수정 서비스 호출
+		ProductUpdateResponse response = productService.updateProduct(productId, request);
 
 		// 공통 응답 형식으로 변환하여 반환
 		return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.ok(response, HttpStatus.OK));
