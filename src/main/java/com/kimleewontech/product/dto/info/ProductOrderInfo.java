@@ -13,7 +13,7 @@ public class ProductOrderInfo {
 	// 속성
 	private final Long productId;
 	private final String name;
-	private final int price;
+	private final Long price;
 
 	// 기능
 	public static ProductOrderInfo from(Product product) {

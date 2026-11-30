@@ -12,7 +12,7 @@ public enum ErrorCode {
 	REQUEST_FORMAT_INVALID(HttpStatus.BAD_REQUEST, "COMMON_001", "잘못된 요청 형식입니다."),
 	INVALID_INPUT(HttpStatus.BAD_REQUEST, "COMMON_002", "입력값이 올바르지 않습니다."),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "COMMON_003", "서버 내부 오류가 발생했습니다."),
-	REQUEST_URL_INVALID(HttpStatus.BAD_REQUEST, "COMMON_004", "URL 경로가 잘못되었습니다."),
+	REQUEST_URL_INVALID(HttpStatus.NOT_FOUND, "COMMON_004", "URL 경로가 잘못되었습니다."),
 	METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "COMMON_005", "지원하지 않는 HTTP 메서드입니다."),
 	DATA_INTEGRITY_VIOLATION(HttpStatus.CONFLICT, "COMMON_006", "데이터 무결성 위반이 발생했습니다."),
 
@@ -24,6 +24,7 @@ public enum ErrorCode {
 
 	// 사용자
 	DUPLICATE_EMAIL(HttpStatus.CONFLICT, "USER_001", "이미 가입한 이메일입니다."),
+	USER_NOT_FOUND(HttpStatus.NOT_FOUND, "USER_002", "회원을 찾을 수 없습니다."),
 
 	// 상품
 	PRODUCT_NOT_FOUND(HttpStatus.NOT_FOUND, "PRODUCT_001", "상품을 찾을 수 없습니다."),
@@ -43,7 +44,10 @@ public enum ErrorCode {
 	ALREADY_ADMIN(HttpStatus.CONFLICT, "ADMIN_001", "이미 관리자인 회원입니다."),
 	ADMIN_NOT_FOUND(HttpStatus.NOT_FOUND, "ADMIN_002", "관리자가 아니거나 이미 해제된 회원입니다."),
 	CANNOT_REVOKE_SELF(HttpStatus.CONFLICT, "ADMIN_003", "자기 자신은 관리자에서 해제할 수 없습니다."),
-
+	CANNOT_DELETE_ADMIN_USER(
+		HttpStatus.CONFLICT, "ADMIN_004", "관리자로 임명된 회원은 삭제할 수 없습니다. 먼저 관리자에서 해제해 주세요."
+	),
+	ORDER_IN_PROGRESS(HttpStatus.CONFLICT, "ADMIN_005", "진행 중인 주문이 있는 회원입니다."),
 	;
 
 	private final HttpStatus status;

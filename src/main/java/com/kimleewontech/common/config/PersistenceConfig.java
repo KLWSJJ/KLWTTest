@@ -15,10 +15,8 @@ import com.kimleewontech.common.security.auth.AuthMember;
 @EnableJpaAuditing(auditorAwareRef = "auditorAware")
 public class PersistenceConfig {
 
-	// 로그인 사용자가 없는 요청 (회원가입, 서버 시작 시 SUPER 관리자 생성, 웹훅)
-	private static final Long SYSTEM_USER_ID = 0L;
-
 	// @CreatedBy, @LastModifiedBy에 들어갈 값: 로그인한 회원의 memberId
+	// 로그인 사용자가 없는 요청 (회원가입, 서버 시작 시 SUPER 관리자 생성, 등) → NULL
 	@Bean
 	public AuditorAware<Long> auditorAware() {
 		return () -> {
@@ -26,7 +24,7 @@ public class PersistenceConfig {
 			if (auth != null && auth.getPrincipal() instanceof AuthMember member) {
 				return Optional.of(member.getMemberId());
 			}
-			return Optional.of(SYSTEM_USER_ID);
+			return Optional.empty();
 		};
 	}
 }
