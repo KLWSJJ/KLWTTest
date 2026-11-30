@@ -16,10 +16,10 @@ public class AdminCreateResponse {
 	private final Long adminId;
 	private final Long userId;
 	private final AdminLevel adminLevel;
-	private final LocalDateTime createdAt;
+	private final LocalDateTime appointedAt;
 
 	public static AdminCreateResponse from(Admin admin) {
 		return new AdminCreateResponse(admin.getId(), admin.getUser().getId(), admin.getAdminLevel(),
-			admin.getCreatedAt());
+			admin.getAppointedAt());
 	}
 }

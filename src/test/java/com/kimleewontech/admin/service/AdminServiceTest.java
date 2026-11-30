@@ -3,6 +3,7 @@ package com.kimleewontech.admin.service;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.BDDMockito.*;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -117,15 +118,20 @@ class AdminServiceTest {
 		// then
 		assertThat(response.getUserId()).isEqualTo(USER_ID);
 		assertThat(response.getAdminLevel()).isEqualTo(AdminLevel.MANAGER);
+		assertThat(response.getAppointedAt()).isNotNull();
 		then(adminRepository).should().save(any(Admin.class));
 	}
 
 	@Test
-	void 해제된_회원을_재임명하면_기존_행을_복구하고_등급을_변경() {
+	void 해제된_회원을_재임명하면_기존_행을_복구하고_등급과_임명시각을_변경() {
 		// given
 		User user = mockUser();
 		Admin revokedAdmin = Admin.create(user, AdminLevel.MANAGER);
 		revokedAdmin.softDelete(LOGIN_USER_ID);
+
+		// 예전에 임명됐던 상황을 만들려고 임명 시각을 과거로 넣습니다.
+		LocalDateTime firstAppointedAt = LocalDateTime.of(2026, 1, 1, 0, 0);
+		ReflectionTestUtils.setField(revokedAdmin, "appointedAt", firstAppointedAt);
 
 		given(userService.findUser(USER_ID)).willReturn(user);
 		given(adminRepository.findByUserId(USER_ID)).willReturn(Optional.of(revokedAdmin));
@@ -136,6 +142,7 @@ class AdminServiceTest {
 		// then
 		assertThat(revokedAdmin.isDeleted()).isFalse();
 		assertThat(response.getAdminLevel()).isEqualTo(AdminLevel.SUPER);
+		assertThat(response.getAppointedAt()).isAfter(firstAppointedAt);
 		then(adminRepository).should(never()).save(any(Admin.class));
 	}
 
