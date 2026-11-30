@@ -33,8 +33,9 @@ public class AdminUserService {
 		if (orderService.hasOrderInProgress(userId)) {
 			throw new BusinessException(ErrorCode.ORDER_IN_PROGRESS);
 		}
-		userService.removeUser(userId);
+		// 장바구니를 먼저 비웁니다.
 		cartService.clearCartByUser(userId);
+		userService.removeUser(userId);
 	}
 
 }
