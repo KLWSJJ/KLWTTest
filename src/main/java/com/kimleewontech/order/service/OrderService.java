@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.kimleewontech.cart.dto.info.CartItemInfo;
-import com.kimleewontech.cart.service.ACartService;
+import com.kimleewontech.cart.service.CartService;
 import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.common.security.auth.AuthMember;
@@ -25,7 +25,7 @@ import com.kimleewontech.product.dto.info.ProductOrderInfo;
 import com.kimleewontech.product.entity.Product;
 import com.kimleewontech.product.service.ProductService;
 import com.kimleewontech.user.entity.User;
-import com.kimleewontech.user.service.AUserService;
+import com.kimleewontech.user.service.UserService;
 
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
@@ -38,8 +38,8 @@ public class OrderService {
 	private final OrderRepository orderRepository;
 	private final OrderItemRepository orderItemRepository;
 	private final ProductService productService;
-	private final AUserService aUserService;
-	private final ACartService aCartService;
+	private final UserService userService;
+	private final CartService cartService;
 	private final EntityManager entityManager;
 
 	/**
@@ -68,11 +68,11 @@ public class OrderService {
 	public OrderCreateResponse createOrder(OrderCreateRequest request, AuthMember member) {
 
 		// 탈퇴, 삭제된 회원인지 검증 (토큰 만료 전이면 주문 생성 가능)
-		User user = aUserService.findUser(member.getMemberId());
+		User user = userService.findUser(member.getMemberId());
 
 		// 장바구니 user ==  주문 생성 회원 같은지
 		// 같은 주문이 2번 들어왔을 경우 (장바구니 벌크 삭제 후 삭제된 cartItems와 요청한 cartItems 비교 후 수량 맞지 않으면 Error)
-		List<CartItemInfo> cartItemInfos = aCartService.removeCartItems(user.getId(), request.getCartItemIds());
+		List<CartItemInfo> cartItemInfos = cartService.removeCartItems(user.getId(), request.getCartItemIds());
 
 		//  재고 차감(존재하지 않는 상품, 재고가 0, 단종된 상품일 경우 -> error)
 		// 상품 ID 순으로 정렬해서 차감 (여러 주문이 같은 상품들을 동시에 차감할 때 락 잡는 순서를 통일해 데드락 방지)
@@ -142,16 +142,16 @@ public class OrderService {
 	}
 
 	/**
-	 * 결제대기 주문을 취소하고 주문 항목별 재고를 복구한다. (스케줄러 만료 처리)
+	 * 결제대기 주문을 결제기한 만료(EXPIRED)로 바꾸고 주문 항목별 재고를 복구한다. (스케줄러 만료 처리)
 	 *
-	 * <p>그사이 결제됐거나 이미 취소된 주문이면 아무것도 하지 않는다.
+	 * <p>그사이 결제됐거나 이미 만료된 주문이면 아무것도 하지 않는다.
 	 *
 	 * @param orderId 만료 대상 주문 ID
-	 * @throws BusinessException PRODUCT_NOT_FOUND 재고를 복구할 상품이 없는 경우 (취소도 함께 롤백)
+	 * @throws BusinessException PRODUCT_NOT_FOUND 재고를 복구할 상품이 없는 경우 (EXPIRED 변경도 함께 롤백)
 	 */
 	@Transactional
 	public void cancelPendingOrder(Long orderId) {
-		// 조건부 UPDATE: 0건이면 그사이 결제됐거나 이미 취소된 주문이라 아무것도 하지 않음
+		// 조건부 UPDATE: 0건이면 그사이 결제됐거나 이미 만료된 주문이라 아무것도 하지 않음
 		int updatedRows = orderRepository.cancelIfPending(orderId, LocalDateTime.now());
 		if (updatedRows == 0) {
 			return;

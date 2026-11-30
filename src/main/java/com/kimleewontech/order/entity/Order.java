@@ -63,7 +63,7 @@ public class Order extends BaseEntity {
 
 	private LocalDateTime refundedAt;  // 환불 완료 시각
 
-	private LocalDateTime cancelledAt; // 결제대기 주문 취소 시간
+	private LocalDateTime cancelledAt; // 결제대기 주문 취소 시간 (결제기한 만료로 EXPIRED가 된 시각)
 
 	@Builder(access = AccessLevel.PRIVATE)
 	private Order(String orderNumber, User user, OrderStatus status, Long totalAmount, String shippingAddress) {

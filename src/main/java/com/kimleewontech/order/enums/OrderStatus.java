@@ -8,5 +8,6 @@ public enum OrderStatus {
 	SHIPPING,        // 배송중
 	DELIVERED,       // 배송완료
 	REFUNDED,        // 환불완료
+	EXPIRED,         // 결제기한 만료 (결제대기 자동 취소)
 	CANCELLED        // 주문취소
 }

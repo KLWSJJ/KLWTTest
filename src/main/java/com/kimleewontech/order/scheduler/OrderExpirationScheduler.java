@@ -12,7 +12,7 @@ import com.kimleewontech.order.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
-// 결제하지 않고 방치된 결제대기 주문을 주기적으로 취소하고 재고를 복구
+// 결제하지 않고 방치된 결제대기 주문을 주기적으로 만료(EXPIRED) 처리하고 재고를 복구
 @Slf4j
 @Component
 @RequiredArgsConstructor
