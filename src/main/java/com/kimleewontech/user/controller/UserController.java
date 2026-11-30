@@ -17,10 +17,8 @@ import com.kimleewontech.user.dto.response.UserUpdateResponse;
 import com.kimleewontech.user.service.UserService;
 
 import jakarta.validation.Valid;
-import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
-@Getter
 @RestController
 @RequestMapping("/api/customer/users/me")
 @RequiredArgsConstructor

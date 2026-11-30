@@ -30,7 +30,7 @@ public class UserService {
 	@Transactional
 	public UserUpdateResponse updateMyInfo(Long userId, UserUpdateRequest request) {
 		User user = findUser(userId);
-		user.changePhone(request.getPhone());
+		user.updatePhone(request.getPhone());
 		return UserUpdateResponse.from(user);
 	}
 
