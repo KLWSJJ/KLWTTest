@@ -178,5 +178,13 @@ public class CartService {
 		// 2. 그 장바구니의 항목 전부 삭제
 		cartItemRepository.deleteAllByCartId(cart.get().getId());
 	}
+
+	// 상품 삭제&판매 중단 시 모든 장바구니에서 그 상품 빼기(상품 담당분이 호출)
+	// 흐름: 이 상품이 담긴 항목을 회원 상관없이 전부 실제 삭제
+	// 없으면 0건 삭제로 끝
+	@Transactional
+	public void clearCartByProduct(Long productId) {
+		cartItemRepository.deleteAllByProductId(productId);
+	}
 }
 
