@@ -66,7 +66,7 @@ public class CartController {
 	}
 
 	// 장바구니 항목 삭제
-	// 호름: 로그인 회원 + 항목 ID -> Service에서 삭제 -> 204 응답
+	// 흐름: 로그인 회원의 장바구니 항목 1개를 삭제 -> 204(본문 없음) 응답
 	@DeleteMapping("/me/items/{cartItemId}")
 	public ResponseEntity<Void> removeCartItem(@AuthenticationPrincipal AuthMember member,
 		@PathVariable Long cartItemId) {
