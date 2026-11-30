@@ -1,0 +1,148 @@
+package com.kimleewontech.cart.service;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.kimleewontech.cart.dto.request.CartItemCreateRequest;
+import com.kimleewontech.cart.dto.request.CartItemUpdateRequest;
+import com.kimleewontech.cart.dto.response.CartItemCreateResponse;
+import com.kimleewontech.cart.dto.response.CartItemUpdateResponse;
+import com.kimleewontech.cart.dto.response.CartResponse;
+import com.kimleewontech.cart.entity.Cart;
+import com.kimleewontech.cart.entity.CartItem;
+import com.kimleewontech.cart.repository.CartItemRepository;
+import com.kimleewontech.cart.repository.CartRepository;
+import com.kimleewontech.common.exception.BusinessException;
+import com.kimleewontech.common.exception.ErrorCode;
+import com.kimleewontech.product.entity.Product;
+import com.kimleewontech.product.enums.ProductStatus;
+import com.kimleewontech.product.service.ProductService;
+import com.kimleewontech.user.service.UserService;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+// 기본: 읽기 전용, 데이터 변경 메서드만 @Transactional
+@Transactional(readOnly = true)
+public class CartService {
+
+	private final CartRepository cartRepository;
+	private final CartItemRepository cartItemRepository;
+	// 다른 도메인 Repository가 아닌 Service로 호출
+	private final ProductService productService;
+	private final UserService userService;
+
+	// 내 장바구니 조회 API
+	// 필요: Product 엔티티(getName, getPrice, getStock) - 응답 변환에서 사용
+	public CartResponse findCart(Long userId) {
+
+		// 1. 내 장바구니 조회 -> 없으면 빈 응답(조회만으로는 장바구니 만들지 않음)
+		Optional<Cart> cart = cartRepository.findByUserId(userId);
+		if (cart.isEmpty()) {
+			return CartResponse.empty();
+		}
+
+		// 2. 장바구니 항목 + 상품 정보 조회
+		// 응답 변환과 합계 계산 -> CartResponse.of()에서
+		Long cartId = cart.get().getId();
+		List<CartItem> cartItems = cartItemRepository.findAllWithProductByCartId(cartId);
+		return CartResponse.of(cartId, cartItems);
+
+	}
+
+	// 장바구니가 있으면 반환, 없으면 새로 만들어 저장 (담기에서만 사용)
+	// 흐름: 내 장바구니 조회 -> 있으면 반환, 없으면 회원 조회 후 생성 및 저장
+	private Cart findOrCreateCart(Long userId) {
+		Optional<Cart> cart = cartRepository.findByUserId(userId);
+		if (cart.isPresent()) {
+			return cart.get();
+		}
+
+		// 없거나 탈퇴 회원이면 회원쪽에서 USER_NOT_FOUND
+		Cart newCart = Cart.create(userService.findUser(userId));
+		return cartRepository.save(newCart);
+	}
+
+	// 장바구니 담기 API
+	@Transactional
+	public CartItemCreateResponse createCartItem(Long userId, CartItemCreateRequest request) {
+
+		// 1. 상품 조회 (없거나 삭제된 상품이면 상품 쪽에서 404 PRODUCT_NOT_FOUND)
+		// TODO: findProduct가 Product 엔티티를 반환하는지 상품 담당자분에게 확인
+		Product product = productService.findProduct(request.getProductId());
+
+		// 2. 판매 중단 상품이면 404(API 명세서)
+		// TODO: 상품 쪽 에러코드 이름 확정 후 변경
+		if (product.getStatus() == ProductStatus.DISCONTINUED) {
+			throw new BusinessException(ErrorCode.PRODUCT_NOT_FOUND);
+		}
+
+		// 3. 품절(SOLDOUT 또는 재고 0)이면 409(API 명세)
+		// TODO: 에러코드 이름 확정 후 변경
+		if (product.getStatus() == ProductStatus.SOLDOUT || product.getStock() <= 0) {
+			throw new BusinessException(ErrorCode.OUT_OF_STOCK);
+		}
+
+		// 4. 내 장바구니 조회 -> 없으면 새로 생성 (담기에서만 장바구니 생성)
+		Cart cart = findOrCreateCart(userId);
+
+		// 5. 같은 상품이 이미 담겨 있는지 확인 (UK(cart_id, product_id)라 최대 1개)
+		Optional<CartItem> existingCartItem =
+			cartItemRepository.findByCartIdAndProductId(cart.getId(), product.getId());
+
+		// 6. 이미 담긴 수량 (없으면 0)
+		// existingQuantity 이미 있는 수량
+		int existingQuantity = 0;
+		if (existingCartItem.isPresent()) {
+			existingQuantity = existingCartItem.get().getQuantity();
+		}
+
+		// 7. 총 수량이 재고보다 많으면 409 (API 명세)
+		// 기존 + 요청 > 재고 대신 빼기로 비교 → int 오버플로우 방지
+		if (request.getQuantity() > product.getStock() - existingQuantity) {
+			throw new BusinessException(ErrorCode.OUT_OF_STOCK);
+		}
+
+		// 8-1. 이미 있으면 수량 합산 (변경 감지로 자동 UPDATE)
+		if (existingCartItem.isPresent()) {
+			CartItem cartItem = existingCartItem.get();
+			cartItem.addQuantity(request.getQuantity());
+			return CartItemCreateResponse.from(cartItem);
+		}
+
+		// 8-2. 없으면 새 항목으로 저장
+		CartItem cartItem = CartItem.create(cart, product, request.getQuantity());
+		CartItem savedCartItem = cartItemRepository.save(cartItem);
+		return CartItemCreateResponse.from(savedCartItem);
+
+	}
+
+	// 장바구니 항목 수량 변경 API
+	// 흐름: 내 장바구니 항목조회(없거나 남의 것이면 404) -> 수량 변경 -> 응답
+	@Transactional
+	public CartItemUpdateResponse updateCartItemQuantity(Long userId, Long cartItemId, CartItemUpdateRequest request) {
+
+		// 1. 내 장바구니의 항목인지 함께 조회 (남의 항목이면 존재여부를 숨기고 404)
+		Optional<CartItem> cartItem = cartItemRepository.findByIdAndCartUserId(cartItemId, userId);
+		if (cartItem.isEmpty()) {
+			throw new BusinessException(ErrorCode.CART_ITEM_NOT_FOUND);
+		}
+		CartItem foundCartItem = cartItem.get();
+
+		// 2. 바꿀 수량이 상품 재고보다 많으면 409
+		if (request.getQuantity() > foundCartItem.getProduct().getStock()) {
+			throw new BusinessException(ErrorCode.OUT_OF_STOCK);
+		}
+
+		// 3. 수량 변경 (변경 감지로 자동 UPDATE -> save 필요없음)
+		foundCartItem.updateQuantity(request.getQuantity());
+
+		// 4. 응답으로 변환
+		return CartItemUpdateResponse.from(foundCartItem);
+	}
+}
+
