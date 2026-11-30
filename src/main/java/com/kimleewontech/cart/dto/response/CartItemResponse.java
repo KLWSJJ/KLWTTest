@@ -20,7 +20,7 @@ public class CartItemResponse {
 	private final long price;
 	private final int quantity;
 	// price x quantity
-	private final int subtotal;
+	private final long subtotal;
 	// 품절이면 true (JSON 이름: soldOut)
 	private final boolean soldOut;
 
@@ -28,7 +28,7 @@ public class CartItemResponse {
 	public static CartItemResponse from(CartItem cartItem) {
 		Product product = cartItem.getProduct();
 
-		int subtotal = product.getPrice() * cartItem.getQuantity();
+		long subtotal = (long)product.getPrice() * cartItem.getQuantity();
 		// 품절: SOLDOUT이거나 재고 0 (담기와 같은 기준)
 		boolean soldOut = product.getStatus() == ProductStatus.SOLDOUT || product.getStock() <= 0;
 

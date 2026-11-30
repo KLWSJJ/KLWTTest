@@ -20,14 +20,14 @@ public class CartResponse {
 	// 장바구니 항목 목록
 	private final List<CartItemResponse> cartItems;
 	// 전체 합계 (모든 subtotal의 합)
-	private final int totalAmount;
+	private final long totalAmount;
 
 	// 장바구니가 있을 때: 항목을 응답 한 줄씩
 	// 바꾸면서 합계 계산
 	public static CartResponse of(Long cartId, List<CartItem> cartItems) {
 		// 3. 항목을 응답 한 줄씩으로 바꾸면서 합계 계산
 		List<CartItemResponse> cartItemList = new ArrayList<>();
-		int totalAmount = 0;
+		long totalAmount = 0;
 		for (CartItem cartItem : cartItems) {
 			CartItemResponse cartItemResponse = CartItemResponse.from(cartItem);
 			cartItemList.add(cartItemResponse);
