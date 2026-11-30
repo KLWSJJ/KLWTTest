@@ -32,7 +32,8 @@ public class CustomerProductController {
 	@GetMapping
 	public ResponseEntity<ApiResponse<PageResponse<ProductCustomerPageResponse>>> getProducts(
 		@Valid @ModelAttribute ProductCustomerPageRequest request) {
-		return ResponseEntity.ok().body(ApiResponse.ok(productService.getProducts(request), HttpStatus.OK));
+		return ResponseEntity.status(HttpStatus.OK)
+			.body(ApiResponse.ok(productService.getProducts(request), HttpStatus.OK));
 	}
 
 	// 기능 : 상품 상세 조회

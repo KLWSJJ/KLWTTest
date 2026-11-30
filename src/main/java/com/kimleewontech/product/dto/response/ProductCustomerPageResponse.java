@@ -10,7 +10,7 @@ public class ProductCustomerPageResponse {
 	private final String name;
 	private final Long price;
 	private final String imageUrl;
-	private final boolean soldOut;   // 품절 여부 (SOLDOUT이거나 재고 0)
+	private final boolean soldOut;
 
 	public ProductCustomerPageResponse(Long productId, String name, Long price, String imageUrl, Boolean soldOut) {
 		this.productId = productId;
