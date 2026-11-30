@@ -144,5 +144,47 @@ public class CartService {
 		// 4. 응답으로 변환
 		return CartItemUpdateResponse.from(foundCartItem);
 	}
+
+	// 장바구니 항목 삭제 API
+	// 흐름: 로그인 회원의 장바구니 항목인지 확인(없거나 남의 것이면 404)
+	// 그 항목 1개만 실제 삭제
+	@Transactional
+	public void removeCartItem(Long userId, Long cartItemId) {
+
+		// 1. 내 장바구니의 항목인지 함께 조회
+		// 남의 항목이면 존재 여부 숨기고 404
+		Optional<CartItem> cartItem = cartItemRepository.findByIdAndCartUserId(cartItemId, userId);
+		if (cartItem.isEmpty()) {
+			throw new BusinessException(ErrorCode.CART_ITEM_NOT_FOUND);
+		}
+
+		// 2. 실제 삭제 (cart_items는 다시 담을 때 UNIQUE 충돌을 막을려고 소프트 삭제하지 않음)
+		cartItemRepository.delete(cartItem.get());
+	}
+
+	// 회원 탈퇴&삭제 시 장바구니 비우기 (회원 & 관리자 영역 호출)
+	// 흐름: 회원의 장바구니 조회 -> 없으면 끝
+	// 있으면 항목 전체 실제 삭제
+	@Transactional
+	public void clearCartByUser(Long userId) {
+
+		// 1. 회원의 장바구니 조회
+		// 한 번도 안 담았으면 없을 수 있음 -> 에러 X
+		Optional<Cart> cart = cartRepository.findByUserId(userId);
+		if (cart.isEmpty()) {
+			return;
+		}
+
+		// 2. 그 장바구니의 항목 전부 삭제
+		cartItemRepository.deleteAllByCartId(cart.get().getId());
+	}
+
+	// 상품 삭제&판매 중단 시 모든 장바구니에서 그 상품 빼기(상품 담당분이 호출)
+	// 흐름: 이 상품이 담긴 항목을 회원 상관없이 전부 실제 삭제
+	// 없으면 0건 삭제로 끝
+	@Transactional
+	public void clearCartByProduct(Long productId) {
+		cartItemRepository.deleteAllByProductId(productId);
+	}
 }
 
