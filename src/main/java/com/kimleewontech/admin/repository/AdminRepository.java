@@ -11,4 +11,6 @@ public interface AdminRepository extends JpaRepository<Admin, Long> {
 	boolean existsByUserIdAndDeletedAtIsNull(Long userId);
 
 	Optional<Admin> findByUserIdAndDeletedAtIsNull(Long userId);
+
+	Optional<Admin> findByUserId(Long userId);
 }
