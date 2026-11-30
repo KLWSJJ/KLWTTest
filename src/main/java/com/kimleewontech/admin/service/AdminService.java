@@ -14,6 +14,8 @@ import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.user.entity.User;
 import com.kimleewontech.user.service.UserService;
+import com.kimleewontech.cart.service.CartService;
+import com.kimleewontech.order.service.OrderService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -24,6 +26,8 @@ public class AdminService {
 
 	private final AdminRepository adminRepository;
 	private final UserService userService;
+	private final OrderService orderService;
+	private final CartService cartService;
 
 	public boolean isAdmin(Long userId) {
 		return adminRepository.existsByUserIdAndDeletedAtIsNull(userId);
@@ -64,5 +68,18 @@ public class AdminService {
 
 		Admin admin = findAdmin(userId);
 		admin.softDelete(loginUserId);
+	}
+
+	@Transactional
+	public void removeUser(Long userId) {
+		if (isAdmin(userId)) {
+			throw new BusinessException(ErrorCode.ADMIN_USER);
+		}
+		if (orderService.hasOrderInProgress(userId)) {
+			throw new BusinessException(ErrorCode.ORDER_IN_PROGRESS);
+		}
+
+		userService.removeUser(userId);
+		cartService.clearCartByUser(userId);
 	}
 }
