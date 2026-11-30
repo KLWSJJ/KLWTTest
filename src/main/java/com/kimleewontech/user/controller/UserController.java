@@ -20,7 +20,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/customer/users/me")
+@RequestMapping("/api/users/me")
 @RequiredArgsConstructor
 public class UserController {
 	// 속성

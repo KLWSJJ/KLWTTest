@@ -3,6 +3,7 @@ package com.kimleewontech.cart.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -62,5 +63,14 @@ public class CartController {
 	) {
 		CartItemUpdateResponse response = cartService.updateCartItemQuantity(member.getMemberId(), cartItemId, request);
 		return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.ok(response, HttpStatus.OK));
+	}
+
+	// 장바구니 항목 삭제
+	// 흐름: 로그인 회원의 장바구니 항목 1개를 삭제 -> 204(본문 없음) 응답
+	@DeleteMapping("/me/items/{cartItemId}")
+	public ResponseEntity<Void> removeCartItem(@AuthenticationPrincipal AuthMember member,
+		@PathVariable Long cartItemId) {
+		cartService.removeCartItem(member.getMemberId(), cartItemId);
+		return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
 	}
 }
