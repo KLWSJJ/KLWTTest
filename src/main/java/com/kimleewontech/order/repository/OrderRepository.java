@@ -4,17 +4,46 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.kimleewontech.order.entity.Order;
+import com.kimleewontech.order.enums.OrderStatus;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
 	// 본인 주문만 조회 (다른 사람 주문이면 빈 값)
 	Optional<Order> findByIdAndUser_Id(Long orderId, Long userId);
+
+	/**
+	 * 본인 주문 목록을 기간 · 상태 · 상품명으로 검색한다. (status, keyword가 null이면 조건 제외)
+	 *
+	 * <p>상품명은 주문 당시 이름(스냅샷)으로 검색 → 삭제된 상품의 주문도 검색된다.
+	 *
+	 * @param keyword  %, _ 가 이스케이프된 검색어
+	 * @param start    조회 시작 시각 (포함)
+	 * @param end      조회 끝 시각 (미포함)
+	 * @param pageable 페이지, 개수, 정렬
+	 */
+	@Query("""
+		SELECT o FROM Order o
+		WHERE o.user.id = :userId
+		  AND o.createdAt >= :start AND o.createdAt < :end
+		  AND (:status IS NULL OR o.status = :status)
+		  AND (:keyword IS NULL OR EXISTS (
+		      SELECT 1 FROM OrderItem oi
+		      WHERE oi.order = o AND oi.productName LIKE CONCAT('%', :keyword, '%') ESCAPE '\\'))
+		""")
+	Page<Order> findOrderList(@Param("userId") Long userId,
+		@Param("keyword") String keyword,
+		@Param("status") OrderStatus status,
+		@Param("start") LocalDateTime start,
+		@Param("end") LocalDateTime end,
+		Pageable pageable);
 
 	// 결제대기 상태로 기준 시각보다 먼저 만들어진 주문 ID 목록 (스케줄러 만료 대상)
 	@Query("SELECT o.id FROM Order o "

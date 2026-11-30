@@ -1,5 +1,6 @@
 package com.kimleewontech.order.service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -7,6 +8,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,12 +17,17 @@ import com.kimleewontech.cart.dto.info.CartItemInfo;
 import com.kimleewontech.cart.service.CartService;
 import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
+import com.kimleewontech.common.response.PageResponse;
 import com.kimleewontech.common.security.auth.AuthMember;
 import com.kimleewontech.order.dto.request.OrderCreateRequest;
+import com.kimleewontech.order.dto.request.OrderSearchRequest;
 import com.kimleewontech.order.dto.response.OrderCreateResponse;
 import com.kimleewontech.order.dto.response.OrderDetailResponse;
+import com.kimleewontech.order.dto.response.OrderSummaryResponse;
 import com.kimleewontech.order.entity.Order;
 import com.kimleewontech.order.entity.OrderItem;
+import com.kimleewontech.order.enums.OrderPeriod;
+import com.kimleewontech.order.enums.OrderSort;
 import com.kimleewontech.order.repository.OrderItemRepository;
 import com.kimleewontech.order.repository.OrderRepository;
 import com.kimleewontech.product.dto.info.ProductOrderInfo;
@@ -35,6 +43,10 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class OrderService {
+
+	private static final OrderPeriod DEFAULT_PERIOD = OrderPeriod.THREE_MONTHS;
+	private static final int MAX_SEARCH_YEARS = 5;
+	private static final int DEFAULT_PAGE_SIZE = 10;
 
 	private final OrderRepository orderRepository;
 	private final OrderItemRepository orderItemRepository;
@@ -186,6 +198,127 @@ public class OrderService {
 		List<OrderItem> orderItems = orderItemRepository.findAllByOrder_IdOrderByProduct_IdAsc(orderId);
 
 		return OrderDetailResponse.from(order, orderItems);
+	}
+
+	/**
+	 * 로그인한 회원의 주문 목록을 페이지 단위로 조회한다.
+	 *
+	 * <p>상품명은 주문 당시 스냅샷이라 판매중단 · 삭제된 상품의 주문도 그대로 보인다.
+	 *
+	 * <p>값을 보내지 않으면 기본값
+	 * <ul>
+	 *   <li>기간: 최근 3개월</li>
+	 *   <li>정렬: 최신순</li>
+	 *   <li>페이지: 1, 개수: 10</li>
+	 *   <li>검색어 · 상태: 조건 없음 (전체)</li>
+	 * </ul>
+	 *
+	 * <p>주문 상품은 한 번에 조회해 주문별로 묶는다. (N+1 방지)
+	 *
+	 * @param request 검색어, 상태, 기간(period 또는 startDate · endDate), 정렬, 페이지, 개수
+	 * @param member  로그인한 회원
+	 * @return 주문 요약 목록과 페이지 정보 (페이지는 1부터)
+	 * @throws BusinessException ORDER_PERIOD_INVALID 기간 조건이 잘못됐거나 5년 전보다 이전
+	 */
+	public PageResponse<OrderSummaryResponse> findOrderList(OrderSearchRequest request, AuthMember member) {
+
+		// 기간 계산
+		LocalDateTime start;
+		LocalDateTime end;
+		if (request.getStartDate() == null && request.getEndDate() == null) {
+			// period 사용 (없으면 default_period = 3개월)
+			end = LocalDateTime.now();
+			OrderPeriod period = request.getPeriod() == null ? DEFAULT_PERIOD : request.getPeriod();
+			start = end.minusMonths(period.getMonths());
+		} else {
+			validateCustomPeriod(request);
+			start = request.getStartDate().atStartOfDay();
+			end = request.getEndDate().plusDays(1).atStartOfDay();
+		}
+
+		// 페이지, 개수, 정렬 (null이면 기본값)
+		int page = request.getPage() != null ? request.getPage() - 1 : 0;
+		int size = request.getSize() != null ? request.getSize() : DEFAULT_PAGE_SIZE;
+		OrderSort sort = request.getSort() != null ? request.getSort() : OrderSort.LATEST;
+
+		// 조건에 맞는 내 주문을 한 페이지만큼 조회
+		Page<Order> orderPage = orderRepository.findOrderList(
+			member.getMemberId(),
+			escapeKeyword(request.getKeyword()),
+			request.getStatus(),
+			start,
+			end,
+			PageRequest.of(page, size, sort.getSort())
+		);
+
+		// 이번 페이지 주문들의 ID만 모으기
+		List<Long> orderIds = new ArrayList<>();
+		for (Order order : orderPage.getContent()) {
+			orderIds.add(order.getId());
+		}
+
+		// 주문 상품을 한 번에 조회 (N+1 방지)
+		List<OrderItem> orderItems = orderItemRepository.findAllByOrder_IdInOrderByProduct_IdAsc(orderIds);
+
+		// 주문 ID별로 상품 나눠 담기
+		Map<Long, List<OrderItem>> orderItemMap = new HashMap<>();
+		for (OrderItem orderItem : orderItems) {
+			Long orderId = orderItem.getOrder().getId();
+			orderItemMap.computeIfAbsent(orderId, id -> new ArrayList<>()).add(orderItem);
+		}
+
+		// 주문마다 응답 DTO로 변환 + 페이지 정보 (상품 없는 주문은 빈 목록)
+		return PageResponse.from(orderPage,
+			order -> OrderSummaryResponse.from(order, orderItemMap.getOrDefault(order.getId(), List.of())));
+	}
+
+	/**
+	 * 직접 지정한 조회 기간(startDate · endDate)을 검증한다.
+	 *
+	 * <p>아래 중 하나라도 해당하면 예외
+	 * <ul>
+	 *   <li>period를 함께 보냄</li>
+	 *   <li>시작일 · 종료일 중 하나만 보냄</li>
+	 *   <li>시작일이 종료일보다 뒤</li>
+	 *   <li>시작일이 5년 전보다 앞</li>
+	 * </ul>
+	 *
+	 * @param request 주문 목록 검색 조건
+	 * @throws BusinessException ORDER_PERIOD_INVALID 기간 조건이 잘못된 경우
+	 */
+	private void validateCustomPeriod(OrderSearchRequest request) {
+		LocalDate startDate = request.getStartDate();
+		LocalDate endDate = request.getEndDate();
+
+		// null 검사를 isAfter · isBefore보다 먼저 해야 NPE가 안 남
+		if (request.getPeriod() != null || startDate == null || endDate == null || startDate.isAfter(endDate)
+			|| startDate.isBefore(
+			LocalDate.now().minusYears(MAX_SEARCH_YEARS))) {
+			throw new BusinessException(ErrorCode.ORDER_PERIOD_INVALID);
+		}
+
+	}
+
+	/**
+	 * 검색어를 LIKE 검색용으로 다듬는다.
+	 *
+	 * <ul>
+	 *   <li>null · 공백뿐이면 null 반환 → 쿼리에서 검색 조건 제외</li>
+	 *   <li>앞뒤 공백 제거</li>
+	 *   <li>\, %, _ 앞에 \ 를 붙여 글자 그대로 검색 (\ 를 먼저 바꿔야 이중 변환이 안 됨)</li>
+	 * </ul>
+	 *
+	 * @param keyword 사용자가 입력한 검색어
+	 * @return 이스케이프된 검색어, 검색어가 없으면 null
+	 */
+	private String escapeKeyword(String keyword) {
+		if (keyword == null || keyword.isBlank()) {
+			return null;
+		}
+		return keyword.strip()
+			.replace("\\", "\\\\")
+			.replace("%", "\\%")
+			.replace("_", "\\_");
 	}
 
 }

@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -11,10 +12,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.kimleewontech.common.response.ApiResponse;
+import com.kimleewontech.common.response.PageResponse;
 import com.kimleewontech.common.security.auth.AuthMember;
 import com.kimleewontech.order.dto.request.OrderCreateRequest;
+import com.kimleewontech.order.dto.request.OrderSearchRequest;
 import com.kimleewontech.order.dto.response.OrderCreateResponse;
 import com.kimleewontech.order.dto.response.OrderDetailResponse;
+import com.kimleewontech.order.dto.response.OrderSummaryResponse;
 import com.kimleewontech.order.service.OrderService;
 
 import jakarta.validation.Valid;
@@ -41,6 +45,15 @@ public class OrderController {
 		@AuthenticationPrincipal AuthMember member) {
 
 		OrderDetailResponse response = orderService.findOrder(orderId, member);
+
+		return ResponseEntity.ok(ApiResponse.ok(response, HttpStatus.OK));
+	}
+
+	@GetMapping
+	public ResponseEntity<ApiResponse<PageResponse<OrderSummaryResponse>>> findOrderList(
+		@Valid @ModelAttribute OrderSearchRequest request, @AuthenticationPrincipal AuthMember member) {
+
+		PageResponse<OrderSummaryResponse> response = orderService.findOrderList(request, member);
 
 		return ResponseEntity.ok(ApiResponse.ok(response, HttpStatus.OK));
 	}
