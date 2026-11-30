@@ -28,8 +28,9 @@ public class AdminController {
 
 	@PostMapping
 	public ResponseEntity<ApiResponse<AdminCreateResponse>> createAdmin(
-		@Valid @RequestBody AdminCreateRequest request) {
-		AdminCreateResponse response = adminService.createAdmin(request);
+		@AuthenticationPrincipal AuthMember authMember, @Valid @RequestBody AdminCreateRequest request
+	) {
+		AdminCreateResponse response = adminService.createAdmin(authMember.getMemberId(), request);
 		return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(response, HttpStatus.CREATED));
 	}
 

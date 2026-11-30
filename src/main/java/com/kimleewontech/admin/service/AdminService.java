@@ -39,7 +39,9 @@ public class AdminService {
 	}
 
 	@Transactional
-	public AdminCreateResponse createAdmin(AdminCreateRequest request) {
+	public AdminCreateResponse createAdmin(Long loginUserId, AdminCreateRequest request) {
+		validateSuper(loginUserId);
+
 		User user = userService.findUser(request.getUserId());
 		Optional<Admin> foundAdmin = adminRepository.findByUserId(user.getId());
 
@@ -61,8 +63,19 @@ public class AdminService {
 		if (loginUserId.equals(userId)) {
 			throw new BusinessException(ErrorCode.CANNOT_REVOKE_SELF);
 		}
+		validateSuper(loginUserId);
 
 		Admin admin = findAdmin(userId);
 		admin.softDelete(loginUserId);
+	}
+
+	// 토큰의 권한은 로그인 시점 값이라, 해제되거나 등급이 바뀐 SUPER가 남은 토큰으로 임명·해제하지 못하게 DB에서 한 번 더 확인합니다.
+	private void validateSuper(Long loginUserId) {
+		boolean isSuper = adminRepository.findByUserIdAndDeletedAtIsNull(loginUserId)
+			.map(Admin::isSuper)
+			.orElse(false);
+		if (!isSuper) {
+			throw new BusinessException(ErrorCode.ACCESS_DENIED);
+		}
 	}
 }
