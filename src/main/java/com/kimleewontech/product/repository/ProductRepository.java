@@ -69,7 +69,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 			)
 			FROM Product p
 			WHERE p.deletedAt IS NULL
-			  AND p.status <> com.kimleewontech.product.enums.ProductStatus.DISCONTINUED
+			    AND p.status IN (com.kimleewontech.product.enums.ProductStatus.ON_SALE,
+		                      		 com.kimleewontech.product.enums.ProductStatus.SOLDOUT)
 			  AND (:keyword IS NULL OR p.name LIKE CONCAT('%', :keyword, '%'))
 		""")
 	Page<ProductCustomerPageResponse> searchProducts(Pageable pageable, @Param("keyword") String keyword);
