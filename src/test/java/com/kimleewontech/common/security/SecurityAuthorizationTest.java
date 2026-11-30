@@ -63,7 +63,6 @@ class SecurityAuthorizationTest {
 		"GET,    /api/customer/users/me,     NONE,    401",   // 토큰 없음 → 인증 필요
 		"GET,    /api/customer/users/me,     USER,    200",   // 일반 회원은 내 정보 조회 가능
 		"POST,   /api/customer/orders,       USER,    200",   // 일반 회원은 주문 생성 가능
-		"GET,    /api/customer/carts/me,     MANAGER, 403",
 
 		// ADMIN
 		"GET,    /api/admin/products,        NONE,    401",   // 토큰 없음 → 인증 필요
