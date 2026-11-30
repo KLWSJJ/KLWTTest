@@ -14,7 +14,7 @@ public class ProductCreateResponse {
 	// 속성
 	private final Long productId;
 	private final String name;
-	private final Integer price;
+	private final Long price;
 	private final Integer stock;
 	private final ProductStatus status;
 	private final Long adminId;
