@@ -2,6 +2,7 @@ package com.kimleewontech.order.repository;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -11,6 +12,9 @@ import org.springframework.data.repository.query.Param;
 import com.kimleewontech.order.entity.Order;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
+
+	// 본인 주문만 조회 (다른 사람 주문이면 빈 값)
+	Optional<Order> findByIdAndUser_Id(Long orderId, Long userId);
 
 	// 결제대기 상태로 기준 시각보다 먼저 만들어진 주문 ID 목록 (스케줄러 만료 대상)
 	@Query("SELECT o.id FROM Order o "

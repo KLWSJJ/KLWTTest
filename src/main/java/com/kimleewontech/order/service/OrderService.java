@@ -17,6 +17,7 @@ import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.common.security.auth.AuthMember;
 import com.kimleewontech.order.dto.request.OrderCreateRequest;
 import com.kimleewontech.order.dto.response.OrderCreateResponse;
+import com.kimleewontech.order.dto.response.OrderDetailResponse;
 import com.kimleewontech.order.entity.Order;
 import com.kimleewontech.order.entity.OrderItem;
 import com.kimleewontech.order.repository.OrderItemRepository;
@@ -139,6 +140,27 @@ public class OrderService {
 
 		// 엔티티 -> dto
 		return OrderCreateResponse.from(order);
+	}
+
+	/**
+	 * 로그인한 회원의 주문 상세를 조회한다.
+	 *
+	 * <p>응답의 취소 · 환불 · 배송지 변경 가능 여부는 주문 상태로 정해진다.
+	 *
+	 * @param orderId 조회할 주문 ID
+	 * @param member  로그인한 회원
+	 * @return 주문 정보, 주문 상품 목록, 버튼 표시 여부
+	 * @throws BusinessException ORDER_NOT_FOUND 없거나 다른 회원의 주문
+	 */
+	public OrderDetailResponse findOrder(Long orderId, AuthMember member) {
+		// 본인 주문 찾기
+		Order order = orderRepository.findByIdAndUser_Id(orderId, member.getMemberId())
+			.orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+		// 그 주문의 상품 목록 찾기 (주문 상품은 상품 ID 순으로 고정 -> 조회할 때마다 순서가 바뀌지 않게)
+		List<OrderItem> orderItems = orderItemRepository.findAllByOrder_IdOrderByProduct_IdAsc(orderId);
+
+		return OrderDetailResponse.from(order, orderItems);
 	}
 
 	/**

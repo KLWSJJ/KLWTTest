@@ -84,6 +84,36 @@ public class Order extends BaseEntity {
 			.build();
 	}
 
+	// 주문 취소 가능 여부: 결제 전 (결제대기)
+	public boolean isCancellable() {
+		return status == OrderStatus.PENDING_PAYMENT;
+	}
+
+	// 환불 가능 여부: 결제 후 배송 준비 전 (주문완료 · 상품준비중)
+	public boolean isRefundable() {
+		if (status == OrderStatus.ORDERED) {
+			return true;
+		}
+		if (status == OrderStatus.PREPARING) {
+			return true;
+		}
+		return false;
+	}
+
+	// 배송지 변경 가능 여부: 배송 준비 전 (결제대기 · 주문완료 · 상품준비중)
+	public boolean isAddressEditable() {
+		if (status == OrderStatus.PENDING_PAYMENT) {
+			return true;
+		}
+		if (status == OrderStatus.ORDERED) {
+			return true;
+		}
+		if (status == OrderStatus.PREPARING) {
+			return true;
+		}
+		return false;
+	}
+
 	// 예: 20261129143052-482193650174 (27자)
 	private static String createOrderNumber() {
 		String dateTime = LocalDateTime.now().format(ORDER_NUMBER_DATE_FORMAT);

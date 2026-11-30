@@ -3,6 +3,8 @@ package com.kimleewontech.order.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -12,6 +14,7 @@ import com.kimleewontech.common.response.ApiResponse;
 import com.kimleewontech.common.security.auth.AuthMember;
 import com.kimleewontech.order.dto.request.OrderCreateRequest;
 import com.kimleewontech.order.dto.response.OrderCreateResponse;
+import com.kimleewontech.order.dto.response.OrderDetailResponse;
 import com.kimleewontech.order.service.OrderService;
 
 import jakarta.validation.Valid;
@@ -33,4 +36,12 @@ public class OrderController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(response, HttpStatus.CREATED));
 	}
 
+	@GetMapping("/{orderId}")
+	public ResponseEntity<ApiResponse<OrderDetailResponse>> findOrder(@PathVariable Long orderId,
+		@AuthenticationPrincipal AuthMember member) {
+
+		OrderDetailResponse response = orderService.findOrder(orderId, member);
+
+		return ResponseEntity.ok(ApiResponse.ok(response, HttpStatus.OK));
+	}
 }
