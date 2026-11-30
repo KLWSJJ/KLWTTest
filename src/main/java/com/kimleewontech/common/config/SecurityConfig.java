@@ -20,10 +20,13 @@ import com.kimleewontech.common.filter.JwtAuthFilter;
 import com.kimleewontech.common.response.ApiResponse;
 import com.kimleewontech.common.security.jwt.JwtProvider;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.ObjectMapper;
 
+@Slf4j
 @Configuration
 @EnableWebSecurity
 @RequiredArgsConstructor
@@ -46,10 +49,10 @@ public class SecurityConfig {
 			.exceptionHandling(exception -> exception
 				.authenticationEntryPoint((request, response, authException) -> {
 					ErrorCode errorCode = (ErrorCode)request.getAttribute("authError");
-					writeError(response, errorCode != null ? errorCode : ErrorCode.USER_UNAUTHORIZED);
+					writeError(request, response, errorCode != null ? errorCode : ErrorCode.USER_UNAUTHORIZED);
 				})
 				.accessDeniedHandler((request, response, accessDeniedException) ->
-					writeError(response, ErrorCode.ACCESS_DENIED))
+					writeError(request, response, ErrorCode.ACCESS_DENIED))
 			)
 
 			// 권한
@@ -64,8 +67,15 @@ public class SecurityConfig {
 			.build();
 	}
 
-	// 401/403 공통 응답 작성
-	private void writeError(HttpServletResponse response, ErrorCode errorCode) throws IOException {
+	// 401/403 공통 응답 + log
+	private void writeError(HttpServletRequest request, HttpServletResponse response, ErrorCode errorCode) throws
+		IOException {
+		log.warn("[SECURITY - WARN] {} {} - {}",
+			request.getMethod(),
+			request.getRequestURI(),
+			errorCode.name()
+		);
+
 		response.setStatus(errorCode.getStatus().value());
 		response.setContentType("application/json;charset=UTF-8");
 		response.getWriter().write(objectMapper.writeValueAsString(ApiResponse.error(errorCode)));
