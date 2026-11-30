@@ -22,7 +22,7 @@ public class PageResponse<T> {
 	public static <T> PageResponse<T> from(Page<T> page) {
 		return new PageResponse<>(
 			page.getContent(),
-			page.getNumber() + 1,  //
+			page.getNumber() + 1,
 			page.getSize(),
 			page.getTotalPages(),
 			page.getTotalElements()
