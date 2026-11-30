@@ -1,5 +1,8 @@
 package com.kimleewontech.admin.service;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -36,6 +39,21 @@ public class AdminService {
 	public Admin findAdmin(Long userId) {
 		return adminRepository.findByUserIdAndDeletedAtIsNull(userId)
 			.orElseThrow(() -> new BusinessException(ErrorCode.ADMIN_NOT_FOUND));
+	}
+
+	// 회원 목록용: 여러 회원의 관리자 등급을 한 번에 조회합니다. (관리자가 아닌 회원은 Map에 없습니다.)
+	public Map<Long, AdminLevel> findAdminLevels(List<Long> userIds) {
+		if (userIds.isEmpty()) {
+			return new HashMap<>();
+		}
+
+		List<Admin> admins = adminRepository.findAllByUserIdInAndDeletedAtIsNull(userIds);
+
+		Map<Long, AdminLevel> adminLevels = new HashMap<>();
+		for (Admin admin : admins) {
+			adminLevels.put(admin.getUser().getId(), admin.getAdminLevel());
+		}
+		return adminLevels;
 	}
 
 	@Transactional
