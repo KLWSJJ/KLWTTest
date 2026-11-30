@@ -94,14 +94,16 @@ public class CartService {
 		Optional<CartItem> existingCartItem =
 			cartItemRepository.findByCartIdAndProductId(cart.getId(), product.getId());
 
-		// 6. 담긴 뒤 총 수량 계산 (이미 있으면 기존 수량 + 요청 수량)
-		int totalQuantity = request.getQuantity();
+		// 6. 이미 담긴 수량 (없으면 0)
+		// existingQuantity 이미 있는 수량
+		int existingQuantity = 0;
 		if (existingCartItem.isPresent()) {
-			totalQuantity = existingCartItem.get().getQuantity() + request.getQuantity();
+			existingQuantity = existingCartItem.get().getQuantity();
 		}
 
 		// 7. 총 수량이 재고보다 많으면 409 (API 명세)
-		if (totalQuantity > product.getStock()) {
+		// 기존 + 요청 > 재고 대신 빼기로 비교 → int 오버플로우 방지
+		if (request.getQuantity() > product.getStock() - existingQuantity) {
 			throw new BusinessException(ErrorCode.OUT_OF_STOCK);
 		}
 
