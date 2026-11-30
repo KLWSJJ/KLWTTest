@@ -5,6 +5,7 @@ import com.kimleewontech.product.enums.ProductStatus;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -25,6 +26,8 @@ public class ProductCreateRequest {
 	private Integer stock;
 	private ProductStatus status;
 	private String description;
+	@Pattern(regexp = "^https?://[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*(?::\\d+)?(?:[/?#]\\S*)?$",
+		message = "올바른 URL 형식이어야 합니다.")
 	@Size(max = 500, message = "URL길이가 500자 이하여야 합니다.")
 	private String imageUrl;
 }
