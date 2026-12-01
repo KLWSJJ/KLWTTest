@@ -20,6 +20,7 @@ import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.common.response.PageResponse;
 import com.kimleewontech.common.security.auth.AuthMember;
 import com.kimleewontech.common.util.EscapeUtil;
+import com.kimleewontech.order.dto.info.OrderSummaryInfo;
 import com.kimleewontech.order.dto.request.OrderCreateRequest;
 import com.kimleewontech.order.dto.request.OrderSearchRequest;
 import com.kimleewontech.order.dto.request.OrderUpdateRequest;
@@ -52,6 +53,15 @@ public class OrderService {
 	private static final OrderPeriod DEFAULT_PERIOD = OrderPeriod.THREE_MONTHS;
 	private static final int MAX_SEARCH_YEARS = 5;
 	private static final int DEFAULT_PAGE_SIZE = 10;
+
+	// 회원 주문 집계 대상 상태 (주문완료 ~ 배송완료)
+	private static final List<OrderStatus> PAID_STATUSES = List.of(
+		OrderStatus.ORDERED,
+		OrderStatus.PREPARING,
+		OrderStatus.READY_TO_SHIP,
+		OrderStatus.SHIPPING,
+		OrderStatus.DELIVERED
+	);
 
 	// 진행 중인 주문 상태 (결제대기 ~ 배송중)
 	private static final List<OrderStatus> IN_PROGRESS_STATUSES = List.of(
@@ -346,5 +356,34 @@ public class OrderService {
 	 */
 	public boolean hasOrderInProgress(Long userId) {
 		return orderRepository.existsByUserIdAndStatusIn(userId, IN_PROGRESS_STATUSES);
+	}
+
+	/**
+	 * 회원별 주문 수와 결제 금액 합계를 조회한다. (관리자 회원 목록에서 사용)
+	 *
+	 * <ul>
+	 *   <li>주문완료 · 상품준비중 · 배송준비중 · 배송중 · 배송완료 주문만 집계 (결제대기 · 주문취소 · 결제기한 만료 · 환불완료 제외)</li>
+	 *   <li>한 페이지 회원 ID를 한 번에 받아 쿼리 1번으로 집계 (N+1 방지)</li>
+	 *   <li>주문이 없는 회원은 Map에 넣지 않음 (호출하는 쪽에서 0으로 처리)</li>
+	 * </ul>
+	 *
+	 * @param userIds 집계할 회원 ID 목록
+	 * @return key: 회원 ID, value: 주문 수 · 결제 금액 합계
+	 */
+	public Map<Long, OrderSummaryInfo> findOrderSummaries(List<Long> userIds) {
+		// 빈 목록이면 IN () 쿼리가 되지 않도록 바로 반환
+		if (userIds == null || userIds.isEmpty()) {
+			return Map.of();
+		}
+
+		List<OrderRepository.UserOrderSummary> summaries =
+			orderRepository.sumOrdersByUserIds(userIds, PAID_STATUSES);
+
+		Map<Long, OrderSummaryInfo> summaryMap = new HashMap<>();
+		for (OrderRepository.UserOrderSummary summary : summaries) {
+			summaryMap.put(summary.getUserId(),
+				OrderSummaryInfo.of(summary.getOrderCount(), summary.getTotalPaidAmount()));
+		}
+		return summaryMap;
 	}
 }

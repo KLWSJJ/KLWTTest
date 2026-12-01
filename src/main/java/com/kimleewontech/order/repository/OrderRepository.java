@@ -81,4 +81,28 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
 	// 회원에게 주어진 상태 중 하나인 주문이 있는지
 	boolean existsByUserIdAndStatusIn(Long userId, Collection<OrderStatus> statuses);
+
+	/**
+	 * 회원별 주문 수와 결제 금액 합계를 한 번에 집계한다. (GROUP BY 1번, N+1 방지)
+	 *
+	 * <p>주문이 없는 회원은 결과에 나오지 않는다.
+	 *
+	 * @param userIds  집계할 회원 ID 목록 (비어 있으면 안 됨)
+	 * @param statuses 집계할 주문 상태
+	 */
+	@Query("SELECT o.user.id AS userId, COUNT(o) AS orderCount, COALESCE(SUM(o.totalAmount), 0) AS totalPaidAmount "
+		+ "FROM Order o "
+		+ "WHERE o.user.id IN :userIds AND o.status IN :statuses "
+		+ "GROUP BY o.user.id")
+	List<UserOrderSummary> sumOrdersByUserIds(@Param("userIds") Collection<Long> userIds,
+		@Param("statuses") Collection<OrderStatus> statuses);
+
+	// 회원별 주문 집계 한 줄 (sumOrdersByUserIds 결과)
+	interface UserOrderSummary {
+		Long getUserId();
+
+		Long getOrderCount();
+
+		Long getTotalPaidAmount();
+	}
 }
