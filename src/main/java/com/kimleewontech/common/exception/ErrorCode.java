@@ -43,6 +43,7 @@ public enum ErrorCode {
 	ORDER_PERIOD_INVALID(HttpStatus.BAD_REQUEST, "ORDER_003", "조회 기간이 올바르지 않습니다."),
 	ORDER_ADDRESS_NOT_EDITABLE(HttpStatus.CONFLICT, "ORDER_004", "배송 준비가 시작된 주문은 배송지를 변경할 수 없습니다."),
 	ORDER_NOT_CANCELLABLE(HttpStatus.CONFLICT, "ORDER_005", "결제대기 상태의 주문만 취소할 수 있습니다."),
+	ORDER_STATUS_NOT_UPDATABLE(HttpStatus.CONFLICT, "ORDER_006", "다음 단계로 변경할 수 없는 주문 상태입니다."),
 
 	//결제
 
