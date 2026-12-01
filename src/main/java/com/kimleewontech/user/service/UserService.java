@@ -62,7 +62,7 @@ public class UserService {
 		User user = findUser(userId);
 
 		// 2. 삭제한 사람 (현재 로그인한 회원 id, 없으면 0)
-		Long deletedBy = auditorAware.getCurrentAuditor().orElse(0L);
+		Long deletedBy = auditorAware.getCurrentAuditor().orElse(null);
 
 		// 3. 소프트 삭제 (deleted_at, deleted_by 기록)
 		user.softDelete(deletedBy);
