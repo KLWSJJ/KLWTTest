@@ -31,6 +31,7 @@ public enum ErrorCode {
 	OUT_OF_STOCK(HttpStatus.CONFLICT, "PRODUCT_002", "재고가 부족하거나 주문할 수 없는 상품입니다."),
 	INVALID_PRODUCT_PRICE(HttpStatus.BAD_REQUEST, "PRODUCT_003", "상품 가격은 0원 이상이어야 합니다."),
 	INVALID_PRODUCT_STOCK(HttpStatus.BAD_REQUEST, "PRODUCT_004", "재고는 0개 이상이어야 합니다."),
+	STOCK_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "PRODUCT_005", "재고는 재고 변경 API를 통해 수정해야 합니다."),
 
 	// 카트
 	CART_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "CART_001", "장바구니 항목을 찾을 수 없습니다."),
