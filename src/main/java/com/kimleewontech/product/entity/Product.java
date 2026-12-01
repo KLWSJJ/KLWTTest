@@ -133,4 +133,32 @@ public class Product extends BaseEntity {
 			this.status = ProductStatus.ON_SALE;
 		}
 	}
+
+	// 기능 : 관리자 상품 정보 수정
+	public void updateProduct(String name, Long price, String description, String imageUrl) {
+
+		// 상품명이 전달된 경우에만 변경
+		if (name != null) {
+			this.name = name;
+		}
+
+		// 가격이 전달된 경우에만 변경
+		if (price != null) {
+			// 가격은 0원 이상이어야 함
+			if (price < 0) {
+				throw new BusinessException(ErrorCode.INVALID_PRODUCT_PRICE);
+			}
+			this.price = price;
+		}
+
+		// 상품 설명이 전달된 경우에만 변경
+		if (description != null) {
+			this.description = description;
+		}
+
+		// 이미지 URL이 전달된 경우에만 변경
+		if (imageUrl != null) {
+			this.imageUrl = imageUrl;
+		}
+	}
 }
