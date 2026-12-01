@@ -8,6 +8,7 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -15,10 +16,17 @@ import org.springframework.data.repository.query.Param;
 import com.kimleewontech.order.entity.Order;
 import com.kimleewontech.order.enums.OrderStatus;
 
+import jakarta.persistence.LockModeType;
+
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
 	// 본인 주문만 조회 (다른 사람 주문이면 빈 값)
 	Optional<Order> findByIdAndUser_Id(Long orderId, Long userId);
+
+	// 본인 주문을 잠그고 조회 (취소 · 배송지 변경이 스케줄러 만료 · 관리자 상태 변경과 겹쳐 상태를 덮어쓰거나 재고가 두 번 복구되는 것 방지)
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("SELECT o FROM Order o WHERE o.id = :orderId AND o.user.id = :userId")
+	Optional<Order> findByIdAndUserIdForUpdate(@Param("orderId") Long orderId, @Param("userId") Long userId);
 
 	/**
 	 * 본인 주문 목록을 기간 · 상태 · 상품명으로 검색한다. (status, keyword가 null이면 조건 제외)

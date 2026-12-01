@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 import com.kimleewontech.common.entity.BaseEntity;
+import com.kimleewontech.common.exception.BusinessException;
+import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.order.enums.OrderStatus;
 import com.kimleewontech.user.entity.User;
 
@@ -112,6 +114,23 @@ public class Order extends BaseEntity {
 			return true;
 		}
 		return false;
+	}
+
+	// 배송지 변경: 변경 가능 상태가 아니면 예외
+	public void updateShippingAddress(String shippingAddress) {
+		if (!isAddressEditable()) {
+			throw new BusinessException(ErrorCode.ORDER_ADDRESS_NOT_EDITABLE);
+		}
+		this.shippingAddress = shippingAddress;
+	}
+
+	// 주문 상태 변경 (결제대기 -> 주문취소)
+	public void cancel() {
+		if (!isCancellable()) {
+			throw new BusinessException(ErrorCode.ORDER_NOT_CANCELLABLE);
+		}
+		this.status = OrderStatus.CANCELLED;
+		this.cancelledAt = LocalDateTime.now();
 	}
 
 	// 예: 20261129143052-482193650174 (27자)

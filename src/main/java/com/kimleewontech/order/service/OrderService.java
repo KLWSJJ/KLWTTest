@@ -22,9 +22,12 @@ import com.kimleewontech.common.security.auth.AuthMember;
 import com.kimleewontech.common.util.EscapeUtil;
 import com.kimleewontech.order.dto.request.OrderCreateRequest;
 import com.kimleewontech.order.dto.request.OrderSearchRequest;
+import com.kimleewontech.order.dto.request.OrderUpdateRequest;
+import com.kimleewontech.order.dto.response.OrderCancelResponse;
 import com.kimleewontech.order.dto.response.OrderCreateResponse;
 import com.kimleewontech.order.dto.response.OrderDetailResponse;
 import com.kimleewontech.order.dto.response.OrderSummaryResponse;
+import com.kimleewontech.order.dto.response.OrderUpdateResponse;
 import com.kimleewontech.order.entity.Order;
 import com.kimleewontech.order.entity.OrderItem;
 import com.kimleewontech.order.enums.OrderPeriod;
@@ -277,6 +280,35 @@ public class OrderService {
 		// 주문마다 응답 DTO로 변환 + 페이지 정보 (상품 없는 주문은 빈 목록)
 		return PageResponse.from(orderPage,
 			order -> OrderSummaryResponse.from(order, orderItemMap.getOrDefault(order.getId(), List.of())));
+	}
+
+	@Transactional
+	public OrderUpdateResponse updateShippingAddress(Long orderId, OrderUpdateRequest request, AuthMember member) {
+
+		// 잠그고 조회: 취소 · 관리자 상태 변경과 겹쳐 상태를 덮어쓰지 않도록
+		Order order = orderRepository.findByIdAndUserIdForUpdate(orderId, member.getMemberId())
+			.orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+		order.updateShippingAddress(request.getShippingAddress()); // 더티 체킹으로 반영
+
+		return OrderUpdateResponse.from(order);
+	}
+
+	@Transactional
+	public OrderCancelResponse cancelOrder(Long orderId, AuthMember member) {
+
+		Order order = orderRepository.findByIdAndUserIdForUpdate(orderId, member.getMemberId())
+			.orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+		List<OrderItem> orderItems = orderItemRepository.findAllByOrder_IdOrderByProduct_IdAsc(orderId);
+
+		order.cancel();
+
+		for (OrderItem orderItem : orderItems) {
+			productService.restoreStock(orderItem.getProduct().getId(), orderItem.getQuantity());
+		}
+
+		return OrderCancelResponse.from(order);
 	}
 
 	/**
