@@ -3,6 +3,8 @@ package com.kimleewontech.product.service;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,10 +15,12 @@ import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.common.response.PageResponse;
 import com.kimleewontech.common.util.EscapeUtil;
 import com.kimleewontech.product.dto.info.ProductOrderInfo;
+import com.kimleewontech.product.dto.request.ProductAdminPageRequest;
 import com.kimleewontech.product.dto.request.ProductCreateRequest;
 import com.kimleewontech.product.dto.request.ProductCustomerPageRequest;
 import com.kimleewontech.product.dto.request.ProductStockUpdateRequest;
 import com.kimleewontech.product.dto.request.ProductUpdateRequest;
+import com.kimleewontech.product.dto.response.ProductAdminPageResponse;
 import com.kimleewontech.product.dto.response.ProductCreateResponse;
 import com.kimleewontech.product.dto.response.ProductCustomerDetailResponse;
 import com.kimleewontech.product.dto.response.ProductCustomerPageResponse;
@@ -200,5 +204,25 @@ public class ProductService {
 		}
 
 		return ProductCustomerDetailResponse.from(product);
+	}
+
+	// 기능 : 관리자 상품 목록 조회 (검색 정렬 페이징)
+	public PageResponse<ProductAdminPageResponse> findAdminProducts(ProductAdminPageRequest request) {
+		// 페이징 및 정렬 조건 가져오기
+		Pageable pageable = request.toPageable();
+
+		// 상품명 검색어 특수문자 처리
+		String keyword = EscapeUtil.escapeKeyword(request.getKeyword());
+
+		// 검색 조건에 따른 상품 목록 조회
+		Page<Product> products = productRepository.searchAdminProducts(
+			pageable,
+			keyword,
+			request.getStockLte(),
+			request.getStatus()
+		);
+
+		// 조회한 상품을 응답 DTO로 변환하여 페이징 정보와 함께 반환
+		return PageResponse.from(products, ProductAdminPageResponse::from);
 	}
 }
