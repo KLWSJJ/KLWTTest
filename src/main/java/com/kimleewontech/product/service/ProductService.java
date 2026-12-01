@@ -10,14 +10,20 @@ import com.kimleewontech.admin.entity.Admin;
 import com.kimleewontech.admin.service.AdminService;
 import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
+import com.kimleewontech.common.response.PageResponse;
+import com.kimleewontech.common.util.EscapeUtil;
 import com.kimleewontech.product.dto.info.ProductOrderInfo;
 import com.kimleewontech.product.dto.request.ProductCreateRequest;
+import com.kimleewontech.product.dto.request.ProductCustomerPageRequest;
 import com.kimleewontech.product.dto.request.ProductStockUpdateRequest;
 import com.kimleewontech.product.dto.request.ProductUpdateRequest;
 import com.kimleewontech.product.dto.response.ProductCreateResponse;
+import com.kimleewontech.product.dto.response.ProductCustomerDetailResponse;
+import com.kimleewontech.product.dto.response.ProductCustomerPageResponse;
 import com.kimleewontech.product.dto.response.ProductStockUpdateResponse;
 import com.kimleewontech.product.dto.response.ProductUpdateResponse;
 import com.kimleewontech.product.entity.Product;
+import com.kimleewontech.product.enums.ProductStatus;
 import com.kimleewontech.product.repository.ProductRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -175,5 +181,24 @@ public class ProductService {
 
 		// 변경된 상품 정보를 응답 DTO로 변환하여 반환
 		return ProductUpdateResponse.from(product);
+	}
+
+	// 기능 : 고객 상품 목록 조회 (검색 · 정렬 · 페이징)
+	public PageResponse<ProductCustomerPageResponse> findProducts(ProductCustomerPageRequest request) {
+		String keyword = EscapeUtil.escapeKeyword(request.getKeyword());
+		return PageResponse.from(productRepository.searchProducts(request.toPageable(), keyword));
+	}
+
+	// 기능 : 고객 상품 상세 조회
+	public ProductCustomerDetailResponse findCustomerProduct(Long productId) {
+		// 삭제되지 않은 상품 조회
+		Product product = findProduct(productId);
+
+		// 판매 중단 상품은 제외
+		if (product.getStatus() == ProductStatus.DISCONTINUED) {
+			throw new BusinessException(ErrorCode.PRODUCT_NOT_FOUND);
+		}
+
+		return ProductCustomerDetailResponse.from(product);
 	}
 }
