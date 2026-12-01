@@ -19,6 +19,7 @@ import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.common.response.PageResponse;
 import com.kimleewontech.common.security.auth.AuthMember;
+import com.kimleewontech.common.util.EscapeUtil;
 import com.kimleewontech.order.dto.request.OrderCreateRequest;
 import com.kimleewontech.order.dto.request.OrderSearchRequest;
 import com.kimleewontech.order.dto.response.OrderCreateResponse;
@@ -250,7 +251,7 @@ public class OrderService {
 		// 조건에 맞는 내 주문을 한 페이지만큼 조회
 		Page<Order> orderPage = orderRepository.findOrderList(
 			member.getMemberId(),
-			escapeKeyword(request.getKeyword()),
+			EscapeUtil.escapeKeyword(request.getKeyword()),
 			request.getStatus(),
 			start,
 			end,
@@ -303,28 +304,6 @@ public class OrderService {
 			throw new BusinessException(ErrorCode.ORDER_PERIOD_INVALID);
 		}
 
-	}
-
-	/**
-	 * 검색어를 LIKE 검색용으로 다듬는다.
-	 *
-	 * <ul>
-	 *   <li>null · 공백뿐이면 null 반환 → 쿼리에서 검색 조건 제외</li>
-	 *   <li>앞뒤 공백 제거</li>
-	 *   <li>\, %, _ 앞에 \ 를 붙여 글자 그대로 검색 (\ 를 먼저 바꿔야 이중 변환이 안 됨)</li>
-	 * </ul>
-	 *
-	 * @param keyword 사용자가 입력한 검색어
-	 * @return 이스케이프된 검색어, 검색어가 없으면 null
-	 */
-	private String escapeKeyword(String keyword) {
-		if (keyword == null || keyword.isBlank()) {
-			return null;
-		}
-		return keyword.strip()
-			.replace("\\", "\\\\")
-			.replace("%", "\\%")
-			.replace("_", "\\_");
 	}
 
 	/**

@@ -18,7 +18,11 @@ public class OrderSummaryResponse {
 
 	private Long orderId;
 
+	private String orderNumber;
+
 	private OrderStatus status;
+
+	private Long totalAmount;
 
 	private List<OrderItemResponse> orderItems; // 주문 상품 전체 (주문 당시 이름 · 단가, 수량)
 
@@ -33,7 +37,9 @@ public class OrderSummaryResponse {
 
 		return new OrderSummaryResponse(
 			order.getId(),
+			order.getOrderNumber(),
 			order.getStatus(),
+			order.getTotalAmount(),
 			orderItemResponses,
 			order.getCreatedAt()
 		);
