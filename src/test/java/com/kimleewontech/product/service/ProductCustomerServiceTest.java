@@ -47,7 +47,7 @@ class ProductCustomerServiceTest {
 			.and(Sort.by(Sort.Direction.DESC, "createdAt")).and(Sort.by(Sort.Direction.DESC, "id")));
 		given(productRepository.searchProducts(expected, "노트북")).willReturn(new PageImpl<>(List.of(item), expected, 6));
 
-		PageResponse<ProductCustomerPageResponse> response = productService.getProducts(request);
+		PageResponse<ProductCustomerPageResponse> response = productService.findProducts(request);
 
 		assertThat(response.getCurrentPage()).isEqualTo(2);
 		assertThat(response.getTotalElements()).isEqualTo(6);
@@ -60,7 +60,7 @@ class ProductCustomerServiceTest {
 		given(product.getStatus()).willReturn(ProductStatus.SOLDOUT);
 		given(productRepository.findByIdAndDeletedAtIsNull(1L)).willReturn(Optional.of(product));
 
-		ProductCustomerDetailResponse response = productService.getProduct(1L);
+		ProductCustomerDetailResponse response = productService.findCustomerProduct(1L);
 
 		assertThat(response.isSoldOut()).isTrue();
 	}
@@ -69,7 +69,7 @@ class ProductCustomerServiceTest {
 	void 상세조회_없거나_삭제된_상품이면_PRODUCT_NOT_FOUND() {
 		given(productRepository.findByIdAndDeletedAtIsNull(1L)).willReturn(Optional.empty());
 
-		assertThatThrownBy(() -> productService.getProduct(1L))
+		assertThatThrownBy(() -> productService.findCustomerProduct(1L))
 			.isInstanceOf(BusinessException.class)
 			.extracting("errorCode").isEqualTo(ErrorCode.PRODUCT_NOT_FOUND);
 	}
@@ -80,7 +80,7 @@ class ProductCustomerServiceTest {
 		given(product.getStatus()).willReturn(ProductStatus.DISCONTINUED);
 		given(productRepository.findByIdAndDeletedAtIsNull(1L)).willReturn(Optional.of(product));
 
-		assertThatThrownBy(() -> productService.getProduct(1L))
+		assertThatThrownBy(() -> productService.findCustomerProduct(1L))
 			.isInstanceOf(BusinessException.class)
 			.extracting("errorCode").isEqualTo(ErrorCode.PRODUCT_NOT_FOUND);
 	}
