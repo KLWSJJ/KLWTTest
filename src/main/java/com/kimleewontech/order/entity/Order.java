@@ -5,6 +5,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 import com.kimleewontech.common.entity.BaseEntity;
+import com.kimleewontech.common.exception.BusinessException;
+import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.order.enums.OrderStatus;
 import com.kimleewontech.user.entity.User;
 
@@ -82,6 +84,53 @@ public class Order extends BaseEntity {
 			.totalAmount(totalAmount)
 			.shippingAddress(shippingAddress)
 			.build();
+	}
+
+	// 주문 취소 가능 여부: 결제 전 (결제대기)
+	public boolean isCancellable() {
+		return status == OrderStatus.PENDING_PAYMENT;
+	}
+
+	// 환불 가능 여부: 결제 후 배송 준비 전 (주문완료 · 상품준비중)
+	public boolean isRefundable() {
+		if (status == OrderStatus.ORDERED) {
+			return true;
+		}
+		if (status == OrderStatus.PREPARING) {
+			return true;
+		}
+		return false;
+	}
+
+	// 배송지 변경 가능 여부: 배송 준비 전 (결제대기 · 주문완료 · 상품준비중)
+	public boolean isAddressEditable() {
+		if (status == OrderStatus.PENDING_PAYMENT) {
+			return true;
+		}
+		if (status == OrderStatus.ORDERED) {
+			return true;
+		}
+		if (status == OrderStatus.PREPARING) {
+			return true;
+		}
+		return false;
+	}
+
+	// 배송지 변경: 변경 가능 상태가 아니면 예외
+	public void updateShippingAddress(String shippingAddress) {
+		if (!isAddressEditable()) {
+			throw new BusinessException(ErrorCode.ORDER_ADDRESS_NOT_EDITABLE);
+		}
+		this.shippingAddress = shippingAddress;
+	}
+
+	// 주문 상태 변경 (결제대기 -> 주문취소)
+	public void cancel() {
+		if (!isCancellable()) {
+			throw new BusinessException(ErrorCode.ORDER_NOT_CANCELLABLE);
+		}
+		this.status = OrderStatus.CANCELLED;
+		this.cancelledAt = LocalDateTime.now();
 	}
 
 	// 예: 20261129143052-482193650174 (27자)

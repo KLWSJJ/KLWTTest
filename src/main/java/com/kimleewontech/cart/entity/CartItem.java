@@ -49,8 +49,8 @@ public class CartItem extends BaseEntity {
 	@Column(nullable = false)
 	private int quantity;
 
-	// 생성자는 private으로 숨기고 빌더로만 생성 (팀 규칙)
-	@Builder
+	// 생성자와 빌더는 private으로 숨기고 외부에서는 create()로만 생성 (팀 규칙)
+	@Builder(access = AccessLevel.PRIVATE)
 	private CartItem(Cart cart, Product product, int quantity) {
 		this.cart = cart;
 		this.product = product;
