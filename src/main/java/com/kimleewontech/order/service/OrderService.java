@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -22,6 +23,8 @@ import com.kimleewontech.common.response.PageResponse;
 import com.kimleewontech.common.security.auth.AuthMember;
 import com.kimleewontech.common.util.EscapeUtil;
 import com.kimleewontech.order.dto.info.OrderAdminInfo;
+import com.kimleewontech.order.dto.info.OrderDailySalesInfo;
+import com.kimleewontech.order.dto.info.OrderSalesInfo;
 import com.kimleewontech.order.dto.info.OrderStatusInfo;
 import com.kimleewontech.order.dto.info.OrderSummaryInfo;
 import com.kimleewontech.order.dto.request.OrderCreateRequest;
@@ -411,5 +414,58 @@ public class OrderService {
 			.orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
 		order.updateNextStatus();
 		return OrderStatusInfo.from(order);
+	}
+
+	/**
+	 * 기간 매출을 집계한다. (관리자 매출 대시보드에서 사용)
+	 *
+	 * <ul>
+	 *   <li>결제는 paid_at, 환불은 refunded_at 기준 (결제 후 환불된 주문은 결제한 날 +, 환불한 날 −)</li>
+	 *   <li>from ~ to 둘 다 포함: from 0시 이상 ~ (to 다음 날) 0시 미만으로 비교</li>
+	 *   <li>날짜별 합계는 주문이 있는 날만 (빈 날 채우기는 호출하는 쪽에서)</li>
+	 * </ul>
+	 */
+	public OrderSalesInfo findSalesSummary(LocalDate from, LocalDate to) {
+		// 1. 날짜 → 시각 (예: 11/1 ~ 11/30 → 11/1 00:00 이상, 12/1 00:00 미만)
+		LocalDateTime start = from.atStartOfDay();
+		LocalDateTime end = to.plusDays(1).atStartOfDay();
+
+		// 2. 기간 합계
+		OrderRepository.SalesTotal paid = orderRepository.sumPaid(start, end);
+		OrderRepository.SalesTotal refunded = orderRepository.sumRefunded(start, end);
+
+		// 3. 날짜별 합계 (결제 날과 환불 날이 달라서 날짜로 합침)
+		List<OrderDailySalesInfo> daily = mergeDailySales(
+			orderRepository.sumPaidByDate(start, end),
+			orderRepository.sumRefundedByDate(start, end));
+
+		return OrderSalesInfo.of(paid.getTotalAmount(), refunded.getTotalAmount(),
+			paid.getOrderCount(), refunded.getOrderCount(), daily);
+	}
+
+	// 결제 날짜별 목록과 환불 날짜별 목록을 날짜 기준으로 합칩니다.
+	// 같은 날짜는 한 줄로 합치고, 한쪽에만 있는 날은 없는 값을 0으로 채웁니다. (날짜 순 정렬)
+	private List<OrderDailySalesInfo> mergeDailySales(List<OrderRepository.DailySalesTotal> paidByDate,
+		List<OrderRepository.DailySalesTotal> refundedByDate) {
+		// TreeMap은 날짜(키) 순서로 정렬해서 보관
+		Map<LocalDate, long[]> byDate = new TreeMap<>();
+
+		// [0] 결제 금액, [1] 환불 금액, [2] 결제된 주문 수
+		for (OrderRepository.DailySalesTotal paid : paidByDate) {
+			long[] values = byDate.computeIfAbsent(paid.getSalesDate(), date -> new long[3]);
+			values[0] = paid.getTotalAmount();
+			values[2] = paid.getOrderCount();
+		}
+		for (OrderRepository.DailySalesTotal refunded : refundedByDate) {
+			long[] values = byDate.computeIfAbsent(refunded.getSalesDate(), date -> new long[3]);
+			values[1] = refunded.getTotalAmount();
+		}
+
+		List<OrderDailySalesInfo> daily = new ArrayList<>();
+		for (Map.Entry<LocalDate, long[]> entry : byDate.entrySet()) {
+			long[] values = entry.getValue();
+			daily.add(OrderDailySalesInfo.of(entry.getKey(), values[0], values[1], values[2]));
+		}
+		return daily;
 	}
 }
