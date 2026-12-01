@@ -23,6 +23,7 @@ import com.kimleewontech.common.util.EscapeUtil;
 import com.kimleewontech.order.dto.request.OrderCreateRequest;
 import com.kimleewontech.order.dto.request.OrderSearchRequest;
 import com.kimleewontech.order.dto.request.OrderUpdateRequest;
+import com.kimleewontech.order.dto.response.OrderCancelResponse;
 import com.kimleewontech.order.dto.response.OrderCreateResponse;
 import com.kimleewontech.order.dto.response.OrderDetailResponse;
 import com.kimleewontech.order.dto.response.OrderSummaryResponse;
@@ -291,6 +292,23 @@ public class OrderService {
 		order.updateShippingAddress(request.getShippingAddress()); // 더티 체킹으로 반영
 
 		return OrderUpdateResponse.from(order);
+	}
+
+	@Transactional
+	public OrderCancelResponse cancelOrder(Long orderId, AuthMember member) {
+
+		Order order = orderRepository.findByIdAndUserIdForUpdate(orderId, member.getMemberId())
+			.orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+		List<OrderItem> orderItems = orderItemRepository.findAllByOrder_IdOrderByProduct_IdAsc(orderId);
+
+		order.cancel();
+
+		for (OrderItem orderItem : orderItems) {
+			productService.restoreStock(orderItem.getProduct().getId(), orderItem.getQuantity());
+		}
+
+		return OrderCancelResponse.from(order);
 	}
 
 	/**

@@ -18,6 +18,7 @@ import com.kimleewontech.common.security.auth.AuthMember;
 import com.kimleewontech.order.dto.request.OrderCreateRequest;
 import com.kimleewontech.order.dto.request.OrderSearchRequest;
 import com.kimleewontech.order.dto.request.OrderUpdateRequest;
+import com.kimleewontech.order.dto.response.OrderCancelResponse;
 import com.kimleewontech.order.dto.response.OrderCreateResponse;
 import com.kimleewontech.order.dto.response.OrderDetailResponse;
 import com.kimleewontech.order.dto.response.OrderSummaryResponse;
@@ -66,6 +67,15 @@ public class OrderController {
 		@Valid @RequestBody OrderUpdateRequest request, @AuthenticationPrincipal AuthMember member) {
 
 		OrderUpdateResponse response = orderService.updateShippingAddress(orderId, request, member);
+
+		return ResponseEntity.ok(ApiResponse.ok(response, HttpStatus.OK));
+	}
+
+	@PostMapping("/{orderId}/cancel")
+	public ResponseEntity<ApiResponse<OrderCancelResponse>> cancelOrder(@PathVariable Long orderId,
+		@AuthenticationPrincipal AuthMember member) {
+
+		OrderCancelResponse response = orderService.cancelOrder(orderId, member);
 
 		return ResponseEntity.ok(ApiResponse.ok(response, HttpStatus.OK));
 	}
