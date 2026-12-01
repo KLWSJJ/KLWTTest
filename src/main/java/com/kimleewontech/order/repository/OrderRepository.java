@@ -1,6 +1,7 @@
 package com.kimleewontech.order.repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.kimleewontech.order.entity.Order;
+import com.kimleewontech.order.enums.OrderStatus;
 
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
@@ -36,4 +38,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 		+ "WHERE o.id = :orderId "
 		+ "AND o.status = com.kimleewontech.order.enums.OrderStatus.PENDING_PAYMENT")
 	int cancelIfPending(@Param("orderId") Long orderId, @Param("now") LocalDateTime now);
+
+	// 회원에게 주어진 상태 중 하나인 주문이 있는지
+	boolean existsByUserIdAndStatusIn(Long userId, Collection<OrderStatus> statuses);
 }
