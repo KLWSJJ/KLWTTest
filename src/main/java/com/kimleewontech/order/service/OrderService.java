@@ -1,5 +1,6 @@
 package com.kimleewontech.order.service;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -7,6 +8,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,11 +17,22 @@ import com.kimleewontech.cart.dto.info.CartItemInfo;
 import com.kimleewontech.cart.service.CartService;
 import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
+import com.kimleewontech.common.response.PageResponse;
 import com.kimleewontech.common.security.auth.AuthMember;
+import com.kimleewontech.common.util.EscapeUtil;
+import com.kimleewontech.order.dto.info.OrderSummaryInfo;
 import com.kimleewontech.order.dto.request.OrderCreateRequest;
+import com.kimleewontech.order.dto.request.OrderSearchRequest;
+import com.kimleewontech.order.dto.request.OrderUpdateRequest;
+import com.kimleewontech.order.dto.response.OrderCancelResponse;
 import com.kimleewontech.order.dto.response.OrderCreateResponse;
+import com.kimleewontech.order.dto.response.OrderDetailResponse;
+import com.kimleewontech.order.dto.response.OrderSummaryResponse;
+import com.kimleewontech.order.dto.response.OrderUpdateResponse;
 import com.kimleewontech.order.entity.Order;
 import com.kimleewontech.order.entity.OrderItem;
+import com.kimleewontech.order.enums.OrderPeriod;
+import com.kimleewontech.order.enums.OrderSort;
 import com.kimleewontech.order.enums.OrderStatus;
 import com.kimleewontech.order.repository.OrderItemRepository;
 import com.kimleewontech.order.repository.OrderRepository;
@@ -35,6 +49,19 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class OrderService {
+
+	private static final OrderPeriod DEFAULT_PERIOD = OrderPeriod.THREE_MONTHS;
+	private static final int MAX_SEARCH_YEARS = 5;
+	private static final int DEFAULT_PAGE_SIZE = 10;
+
+	// 회원 주문 집계 대상 상태 (주문완료 ~ 배송완료)
+	private static final List<OrderStatus> PAID_STATUSES = List.of(
+		OrderStatus.ORDERED,
+		OrderStatus.PREPARING,
+		OrderStatus.READY_TO_SHIP,
+		OrderStatus.SHIPPING,
+		OrderStatus.DELIVERED
+	);
 
 	// 진행 중인 주문 상태 (결제대기 ~ 배송중)
 	private static final List<OrderStatus> IN_PROGRESS_STATUSES = List.of(
@@ -173,6 +200,155 @@ public class OrderService {
 	}
 
 	/**
+	 * 로그인한 회원의 주문 상세를 조회한다.
+	 *
+	 * <p>응답의 취소 · 환불 · 배송지 변경 가능 여부는 주문 상태로 정해진다.
+	 *
+	 * @param orderId 조회할 주문 ID
+	 * @param member  로그인한 회원
+	 * @return 주문 정보, 주문 상품 목록, 버튼 표시 여부
+	 * @throws BusinessException ORDER_NOT_FOUND 없거나 다른 회원의 주문
+	 */
+	public OrderDetailResponse findOrder(Long orderId, AuthMember member) {
+		// 본인 주문 찾기
+		Order order = orderRepository.findByIdAndUser_Id(orderId, member.getMemberId())
+			.orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+		// 그 주문의 상품 목록 찾기 (주문 상품은 상품 ID 순으로 고정 -> 조회할 때마다 순서가 바뀌지 않게)
+		List<OrderItem> orderItems = orderItemRepository.findAllByOrder_IdOrderByProduct_IdAsc(orderId);
+
+		return OrderDetailResponse.from(order, orderItems);
+	}
+
+	/**
+	 * 로그인한 회원의 주문 목록을 페이지 단위로 조회한다.
+	 *
+	 * <p>상품명은 주문 당시 스냅샷이라 판매중단 · 삭제된 상품의 주문도 그대로 보인다.
+	 *
+	 * <p>값을 보내지 않으면 기본값
+	 * <ul>
+	 *   <li>기간: 최근 3개월</li>
+	 *   <li>정렬: 최신순</li>
+	 *   <li>페이지: 1, 개수: 10</li>
+	 *   <li>검색어 · 상태: 조건 없음 (전체)</li>
+	 * </ul>
+	 *
+	 * <p>주문 상품은 한 번에 조회해 주문별로 묶는다. (N+1 방지)
+	 *
+	 * @param request 검색어, 상태, 기간(period 또는 startDate · endDate), 정렬, 페이지, 개수
+	 * @param member  로그인한 회원
+	 * @return 주문 요약 목록과 페이지 정보 (페이지는 1부터)
+	 * @throws BusinessException ORDER_PERIOD_INVALID 기간 조건이 잘못됐거나 5년 전보다 이전
+	 */
+	public PageResponse<OrderSummaryResponse> findOrderList(OrderSearchRequest request, AuthMember member) {
+
+		// 기간 계산
+		LocalDateTime start;
+		LocalDateTime end;
+		if (request.getStartDate() == null && request.getEndDate() == null) {
+			// period 사용 (없으면 default_period = 3개월)
+			end = LocalDateTime.now();
+			OrderPeriod period = request.getPeriod() == null ? DEFAULT_PERIOD : request.getPeriod();
+			start = end.minusMonths(period.getMonths());
+		} else {
+			validateCustomPeriod(request);
+			start = request.getStartDate().atStartOfDay();
+			end = request.getEndDate().plusDays(1).atStartOfDay();
+		}
+
+		// 페이지, 개수, 정렬 (null이면 기본값)
+		int page = request.getPage() != null ? request.getPage() - 1 : 0;
+		int size = request.getSize() != null ? request.getSize() : DEFAULT_PAGE_SIZE;
+		OrderSort sort = request.getSort() != null ? request.getSort() : OrderSort.LATEST;
+
+		// 조건에 맞는 내 주문을 한 페이지만큼 조회
+		Page<Order> orderPage = orderRepository.findOrderList(
+			member.getMemberId(),
+			EscapeUtil.escapeKeyword(request.getKeyword()),
+			request.getStatus(),
+			start,
+			end,
+			PageRequest.of(page, size, sort.getSort())
+		);
+
+		// 이번 페이지 주문들의 ID만 모으기
+		List<Long> orderIds = new ArrayList<>();
+		for (Order order : orderPage.getContent()) {
+			orderIds.add(order.getId());
+		}
+
+		// 주문 상품을 한 번에 조회 (N+1 방지)
+		List<OrderItem> orderItems = orderItemRepository.findAllByOrder_IdInOrderByProduct_IdAsc(orderIds);
+
+		// 주문 ID별로 상품 나눠 담기
+		Map<Long, List<OrderItem>> orderItemMap = new HashMap<>();
+		for (OrderItem orderItem : orderItems) {
+			Long orderId = orderItem.getOrder().getId();
+			orderItemMap.computeIfAbsent(orderId, id -> new ArrayList<>()).add(orderItem);
+		}
+
+		// 주문마다 응답 DTO로 변환 + 페이지 정보 (상품 없는 주문은 빈 목록)
+		return PageResponse.from(orderPage,
+			order -> OrderSummaryResponse.from(order, orderItemMap.getOrDefault(order.getId(), List.of())));
+	}
+
+	@Transactional
+	public OrderUpdateResponse updateShippingAddress(Long orderId, OrderUpdateRequest request, AuthMember member) {
+
+		// 잠그고 조회: 취소 · 관리자 상태 변경과 겹쳐 상태를 덮어쓰지 않도록
+		Order order = orderRepository.findByIdAndUserIdForUpdate(orderId, member.getMemberId())
+			.orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+		order.updateShippingAddress(request.getShippingAddress()); // 더티 체킹으로 반영
+
+		return OrderUpdateResponse.from(order);
+	}
+
+	@Transactional
+	public OrderCancelResponse cancelOrder(Long orderId, AuthMember member) {
+
+		Order order = orderRepository.findByIdAndUserIdForUpdate(orderId, member.getMemberId())
+			.orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+		List<OrderItem> orderItems = orderItemRepository.findAllByOrder_IdOrderByProduct_IdAsc(orderId);
+
+		order.cancel();
+
+		for (OrderItem orderItem : orderItems) {
+			productService.restoreStock(orderItem.getProduct().getId(), orderItem.getQuantity());
+		}
+
+		return OrderCancelResponse.from(order);
+	}
+
+	/**
+	 * 직접 지정한 조회 기간(startDate · endDate)을 검증한다.
+	 *
+	 * <p>아래 중 하나라도 해당하면 예외
+	 * <ul>
+	 *   <li>period를 함께 보냄</li>
+	 *   <li>시작일 · 종료일 중 하나만 보냄</li>
+	 *   <li>시작일이 종료일보다 뒤</li>
+	 *   <li>시작일이 5년 전보다 앞</li>
+	 * </ul>
+	 *
+	 * @param request 주문 목록 검색 조건
+	 * @throws BusinessException ORDER_PERIOD_INVALID 기간 조건이 잘못된 경우
+	 */
+	private void validateCustomPeriod(OrderSearchRequest request) {
+		LocalDate startDate = request.getStartDate();
+		LocalDate endDate = request.getEndDate();
+
+		// null 검사를 isAfter · isBefore보다 먼저 해야 NPE가 안 남
+		if (request.getPeriod() != null || startDate == null || endDate == null || startDate.isAfter(endDate)
+			|| startDate.isBefore(
+			LocalDate.now().minusYears(MAX_SEARCH_YEARS))) {
+			throw new BusinessException(ErrorCode.ORDER_PERIOD_INVALID);
+		}
+
+	}
+
+	/**
 	 * 회원에게 진행 중인 주문(결제대기 ~ 배송중)이 있는지 확인한다. (회원 탈퇴 · 관리자 회원 삭제에서 사용)
 	 *
 	 * @param userId 회원 ID
@@ -180,5 +356,34 @@ public class OrderService {
 	 */
 	public boolean hasOrderInProgress(Long userId) {
 		return orderRepository.existsByUserIdAndStatusIn(userId, IN_PROGRESS_STATUSES);
+	}
+
+	/**
+	 * 회원별 주문 수와 결제 금액 합계를 조회한다. (관리자 회원 목록에서 사용)
+	 *
+	 * <ul>
+	 *   <li>주문완료 · 상품준비중 · 배송준비중 · 배송중 · 배송완료 주문만 집계 (결제대기 · 주문취소 · 결제기한 만료 · 환불완료 제외)</li>
+	 *   <li>한 페이지 회원 ID를 한 번에 받아 쿼리 1번으로 집계 (N+1 방지)</li>
+	 *   <li>주문이 없는 회원은 Map에 넣지 않음 (호출하는 쪽에서 0으로 처리)</li>
+	 * </ul>
+	 *
+	 * @param userIds 집계할 회원 ID 목록
+	 * @return key: 회원 ID, value: 주문 수 · 결제 금액 합계
+	 */
+	public Map<Long, OrderSummaryInfo> findOrderSummaries(List<Long> userIds) {
+		// 빈 목록이면 IN () 쿼리가 되지 않도록 바로 반환
+		if (userIds == null || userIds.isEmpty()) {
+			return Map.of();
+		}
+
+		List<OrderRepository.UserOrderSummary> summaries =
+			orderRepository.sumOrdersByUserIds(userIds, PAID_STATUSES);
+
+		Map<Long, OrderSummaryInfo> summaryMap = new HashMap<>();
+		for (OrderRepository.UserOrderSummary summary : summaries) {
+			summaryMap.put(summary.getUserId(),
+				OrderSummaryInfo.of(summary.getOrderCount(), summary.getTotalPaidAmount()));
+		}
+		return summaryMap;
 	}
 }

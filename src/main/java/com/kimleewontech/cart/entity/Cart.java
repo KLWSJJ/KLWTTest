@@ -34,8 +34,8 @@ public class Cart extends BaseEntity {
 	@JoinColumn(name = "user_id", unique = true)
 	private User user;
 
-	// 생성자는 private으로 숨기고 빌더로만 생성 (팀 규칙)
-	@Builder
+	// 생성자와 빌더는 private으로 숨기고 외부에서는 create()로만 생성 (팀 규칙)
+	@Builder(access = AccessLevel.PRIVATE)
 	private Cart(User user) {
 		this.user = user;
 	}
