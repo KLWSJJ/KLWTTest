@@ -17,12 +17,15 @@ import com.kimleewontech.common.response.PageResponse;
 import com.kimleewontech.common.security.auth.AuthMember;
 import com.kimleewontech.product.dto.request.ProductAdminPageRequest;
 import com.kimleewontech.product.dto.request.ProductCreateRequest;
+import com.kimleewontech.product.dto.request.ProductStatusUpdateRequest;
 import com.kimleewontech.product.dto.request.ProductStockUpdateRequest;
 import com.kimleewontech.product.dto.request.ProductUpdateRequest;
 import com.kimleewontech.product.dto.response.ProductAdminPageResponse;
 import com.kimleewontech.product.dto.response.ProductCreateResponse;
+import com.kimleewontech.product.dto.response.ProductStatusUpdateResponse;
 import com.kimleewontech.product.dto.response.ProductStockUpdateResponse;
 import com.kimleewontech.product.dto.response.ProductUpdateResponse;
+import com.kimleewontech.product.service.AdminProductService;
 import com.kimleewontech.product.service.ProductService;
 
 import jakarta.validation.Valid;
@@ -35,6 +38,7 @@ public class AdminProductController {
 
 	// 속성
 	private final ProductService productService;
+	private final AdminProductService adminProductService;
 
 	// 기능 : 관리자 상품 재고 변경
 	@PatchMapping("/{productId}/stocks")
@@ -78,6 +82,18 @@ public class AdminProductController {
 		@Valid @ModelAttribute ProductAdminPageRequest request) {
 		// 관리자 상품 목록 조회 서비스 호출
 		PageResponse<ProductAdminPageResponse> response = productService.findAdminProducts(request);
+
+		// 공통 응답 형식으로 변환하여 반환
+		return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.ok(response, HttpStatus.OK));
+	}
+
+	// 기능 : 관리자 상품 상태 변경
+	@PatchMapping("/{productId}/statuses")
+	public ResponseEntity<ApiResponse<ProductStatusUpdateResponse>> updateStatus(
+		@PathVariable Long productId,
+		@Valid @RequestBody ProductStatusUpdateRequest request) {
+		// 상품 상태 변경 및 장바구니 정리 서비스 호출
+		ProductStatusUpdateResponse response = adminProductService.updateStatus(productId, request);
 
 		// 공통 응답 형식으로 변환하여 반환
 		return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.ok(response, HttpStatus.OK));

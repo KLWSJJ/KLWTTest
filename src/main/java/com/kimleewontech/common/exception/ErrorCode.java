@@ -43,6 +43,7 @@ public enum ErrorCode {
 	ORDER_PERIOD_INVALID(HttpStatus.BAD_REQUEST, "ORDER_003", "조회 기간이 올바르지 않습니다."),
 	ORDER_ADDRESS_NOT_EDITABLE(HttpStatus.CONFLICT, "ORDER_004", "배송 준비가 시작된 주문은 배송지를 변경할 수 없습니다."),
 	ORDER_NOT_CANCELLABLE(HttpStatus.CONFLICT, "ORDER_005", "결제대기 상태의 주문만 취소할 수 있습니다."),
+	ORDER_STATUS_NOT_UPDATABLE(HttpStatus.CONFLICT, "ORDER_006", "다음 단계로 변경할 수 없는 주문 상태입니다."),
 
 	//결제
 
@@ -54,6 +55,8 @@ public enum ErrorCode {
 		HttpStatus.CONFLICT, "ADMIN_004", "관리자로 임명된 회원은 삭제할 수 없습니다. 먼저 관리자에서 해제해 주세요."
 	),
 	ORDER_IN_PROGRESS(HttpStatus.CONFLICT, "ADMIN_005", "진행 중인 주문이 있는 회원입니다."),
+	DASHBOARD_PERIOD_INVALID(HttpStatus.BAD_REQUEST, "ADMIN_006",
+		"조회 기간이 올바르지 않습니다. (시작일은 종료일보다 늦을 수 없고, 최대 1년까지 조회할 수 있습니다)"),
 	;
 
 	private final HttpStatus status;

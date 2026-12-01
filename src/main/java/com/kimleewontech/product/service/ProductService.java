@@ -18,12 +18,14 @@ import com.kimleewontech.product.dto.info.ProductOrderInfo;
 import com.kimleewontech.product.dto.request.ProductAdminPageRequest;
 import com.kimleewontech.product.dto.request.ProductCreateRequest;
 import com.kimleewontech.product.dto.request.ProductCustomerPageRequest;
+import com.kimleewontech.product.dto.request.ProductStatusUpdateRequest;
 import com.kimleewontech.product.dto.request.ProductStockUpdateRequest;
 import com.kimleewontech.product.dto.request.ProductUpdateRequest;
 import com.kimleewontech.product.dto.response.ProductAdminPageResponse;
 import com.kimleewontech.product.dto.response.ProductCreateResponse;
 import com.kimleewontech.product.dto.response.ProductCustomerDetailResponse;
 import com.kimleewontech.product.dto.response.ProductCustomerPageResponse;
+import com.kimleewontech.product.dto.response.ProductStatusUpdateResponse;
 import com.kimleewontech.product.dto.response.ProductStockUpdateResponse;
 import com.kimleewontech.product.dto.response.ProductUpdateResponse;
 import com.kimleewontech.product.entity.Product;
@@ -224,5 +226,18 @@ public class ProductService {
 
 		// 조회한 상품을 응답 DTO로 변환하여 페이징 정보와 함께 반환
 		return PageResponse.from(products, ProductAdminPageResponse::from);
+	}
+
+	// 기능 : 관리자 상품 상태 변경
+	@Transactional
+	public ProductStatusUpdateResponse updateStatus(Long productId, ProductStatusUpdateRequest request) {
+		// 삭제되지 않은 상품 조회 및 존재하지 않을 경우 예외 처리
+		Product product = findProduct(productId);
+
+		// 상품 판매 상태 변경
+		product.updateStatus(request.getStatus());
+
+		// 변경된 상품 정보를 응답 DTO로 변환하여 반환
+		return ProductStatusUpdateResponse.from(product);
 	}
 }
