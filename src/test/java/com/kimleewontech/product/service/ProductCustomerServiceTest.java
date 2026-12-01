@@ -41,7 +41,7 @@ class ProductCustomerServiceTest {
 
 	@Test
 	void 목록조회_2페이지_가격낮은순이면_Spring_1페이지_price_ASC로_조회한다() {
-		ProductCustomerPageRequest request = new ProductCustomerPageRequest(" 노트북 ", "price_asc", 2, 5);
+		ProductCustomerPageRequest request = new ProductCustomerPageRequest(" 노트북 ", "PRICE_ASC", 2, 5);
 		ProductCustomerPageResponse item = new ProductCustomerPageResponse(1L, "노트북", 1000L, null, false);
 		PageRequest expected = PageRequest.of(1, 5, Sort.by(Sort.Direction.ASC, "price")
 			.and(Sort.by(Sort.Direction.DESC, "createdAt")).and(Sort.by(Sort.Direction.DESC, "id")));
