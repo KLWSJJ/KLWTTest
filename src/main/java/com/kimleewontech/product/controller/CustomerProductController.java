@@ -30,17 +30,18 @@ public class CustomerProductController {
 
 	// 기능 : 상품 리스트 조회
 	@GetMapping
-	public ResponseEntity<ApiResponse<PageResponse<ProductCustomerPageResponse>>> getProducts(
+	public ResponseEntity<ApiResponse<PageResponse<ProductCustomerPageResponse>>> findProducts(
 		@Valid @ModelAttribute ProductCustomerPageRequest request) {
 		return ResponseEntity.status(HttpStatus.OK)
-			.body(ApiResponse.ok(productService.getProducts(request), HttpStatus.OK));
+			.body(ApiResponse.ok(productService.findProducts(request), HttpStatus.OK));
 	}
 
 	// 기능 : 상품 상세 조회
 	@GetMapping("/{productId}")
-	public ResponseEntity<ApiResponse<ProductCustomerDetailResponse>> getProduct(@PathVariable Long productId) {
+	public ResponseEntity<ApiResponse<ProductCustomerDetailResponse>> findCustomerProduct(
+		@PathVariable Long productId) {
 		return ResponseEntity.status(HttpStatus.OK)
-			.body(ApiResponse.ok(productService.getProduct(productId), HttpStatus.OK));
+			.body(ApiResponse.ok(productService.findCustomerProduct(productId), HttpStatus.OK));
 	}
 
 }

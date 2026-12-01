@@ -158,12 +158,12 @@ public class ProductService {
 	}
 
 	// 기능 : 고객 상품 목록 조회 (검색 · 정렬 · 페이징)
-	public PageResponse<ProductCustomerPageResponse> getProducts(ProductCustomerPageRequest request) {
+	public PageResponse<ProductCustomerPageResponse> findProducts(ProductCustomerPageRequest request) {
 		return PageResponse.from(productRepository.searchProducts(request.toPageable(), request.getKeyword()));
 	}
 
 	// 기능 : 고객 상품 상세 조회
-	public ProductCustomerDetailResponse getProduct(Long productId) {
+	public ProductCustomerDetailResponse findCustomerProduct(Long productId) {
 		// 삭제되지 않은 상품 조회
 		Product product = findProduct(productId);
 
@@ -174,5 +174,5 @@ public class ProductService {
 
 		return ProductCustomerDetailResponse.from(product);
 	}
-	
+
 }
