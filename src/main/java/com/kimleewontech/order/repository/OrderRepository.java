@@ -97,6 +97,35 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 	List<UserOrderSummary> sumOrdersByUserIds(@Param("userIds") Collection<Long> userIds,
 		@Param("statuses") Collection<OrderStatus> statuses);
 
+	/**
+	 * 관리자 주문 목록: 전체 주문을 검색한다. (keyword, status가 null이면 조건 제외)
+	 *
+	 * <p>회원 이메일을 같이 보여주므로 JOIN FETCH로 회원을 한 번에 가져온다. (N+1 방지)
+	 *
+	 * @param keyword  %, _ 가 이스케이프된 검색어 (주문번호 또는 회원 이메일)
+	 * @param status   주문 상태
+	 * @param pageable 페이지, 개수, 정렬
+	 */
+	@Query(value = """
+		SELECT o FROM Order o
+		JOIN FETCH o.user u
+		WHERE (:status IS NULL OR o.status = :status)
+		  AND (:keyword IS NULL
+		       OR o.orderNumber LIKE CONCAT('%', :keyword, '%') ESCAPE '\\'
+		       OR u.email LIKE CONCAT('%', :keyword, '%') ESCAPE '\\')
+		""",
+		countQuery = """
+			SELECT COUNT(o) FROM Order o
+			JOIN o.user u
+			WHERE (:status IS NULL OR o.status = :status)
+			  AND (:keyword IS NULL
+			       OR o.orderNumber LIKE CONCAT('%', :keyword, '%') ESCAPE '\\'
+			       OR u.email LIKE CONCAT('%', :keyword, '%') ESCAPE '\\')
+			""")
+	Page<Order> findAdminOrders(@Param("keyword") String keyword,
+		@Param("status") OrderStatus status,
+		Pageable pageable);
+
 	// 회원별 주문 집계 한 줄 (sumOrdersByUserIds 결과)
 	interface UserOrderSummary {
 		Long getUserId();
