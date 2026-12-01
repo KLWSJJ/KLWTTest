@@ -11,6 +11,7 @@ import com.kimleewontech.admin.service.AdminService;
 import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.common.response.PageResponse;
+import com.kimleewontech.common.util.EscapeUtil;
 import com.kimleewontech.product.dto.info.ProductOrderInfo;
 import com.kimleewontech.product.dto.request.ProductCreateRequest;
 import com.kimleewontech.product.dto.request.ProductCustomerPageRequest;
@@ -159,7 +160,8 @@ public class ProductService {
 
 	// 기능 : 고객 상품 목록 조회 (검색 · 정렬 · 페이징)
 	public PageResponse<ProductCustomerPageResponse> findProducts(ProductCustomerPageRequest request) {
-		return PageResponse.from(productRepository.searchProducts(request.toPageable(), request.getKeyword()));
+		String keyword = EscapeUtil.escapeKeyword(request.getKeyword());
+		return PageResponse.from(productRepository.searchProducts(request.toPageable(), keyword));
 	}
 
 	// 기능 : 고객 상품 상세 조회
@@ -174,5 +176,4 @@ public class ProductService {
 
 		return ProductCustomerDetailResponse.from(product);
 	}
-
 }
