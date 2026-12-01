@@ -161,4 +161,16 @@ public class Product extends BaseEntity {
 			this.imageUrl = imageUrl;
 		}
 	}
+
+	// 기능 : 관리자 상품 상태 변경
+	public void updateStatus(ProductStatus status) {
+
+		// 판매 중으로 변경하더라도 재고가 0이면 자동 품절 처리
+		if (status == ProductStatus.ON_SALE && this.stock == 0) {
+			this.status = ProductStatus.SOLDOUT;
+		} else {
+			// 그 외에는 요청받은 상품 상태로 변경
+			this.status = status;
+		}
+	}
 }
