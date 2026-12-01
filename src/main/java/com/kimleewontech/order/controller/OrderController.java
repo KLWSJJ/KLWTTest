@@ -5,6 +5,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -16,9 +17,11 @@ import com.kimleewontech.common.response.PageResponse;
 import com.kimleewontech.common.security.auth.AuthMember;
 import com.kimleewontech.order.dto.request.OrderCreateRequest;
 import com.kimleewontech.order.dto.request.OrderSearchRequest;
+import com.kimleewontech.order.dto.request.OrderUpdateRequest;
 import com.kimleewontech.order.dto.response.OrderCreateResponse;
 import com.kimleewontech.order.dto.response.OrderDetailResponse;
 import com.kimleewontech.order.dto.response.OrderSummaryResponse;
+import com.kimleewontech.order.dto.response.OrderUpdateResponse;
 import com.kimleewontech.order.service.OrderService;
 
 import jakarta.validation.Valid;
@@ -54,6 +57,15 @@ public class OrderController {
 		@Valid @ModelAttribute OrderSearchRequest request, @AuthenticationPrincipal AuthMember member) {
 
 		PageResponse<OrderSummaryResponse> response = orderService.findOrderList(request, member);
+
+		return ResponseEntity.ok(ApiResponse.ok(response, HttpStatus.OK));
+	}
+
+	@PatchMapping("/{orderId}/shipping-addresses")
+	public ResponseEntity<ApiResponse<OrderUpdateResponse>> updateShippingAddress(@PathVariable Long orderId,
+		@Valid @RequestBody OrderUpdateRequest request, @AuthenticationPrincipal AuthMember member) {
+
+		OrderUpdateResponse response = orderService.updateShippingAddress(orderId, request, member);
 
 		return ResponseEntity.ok(ApiResponse.ok(response, HttpStatus.OK));
 	}
