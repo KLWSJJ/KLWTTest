@@ -7,7 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.kimleewontech.admin.dto.response.AdminOrderFindResponse;
 import com.kimleewontech.common.response.PageResponse;
 import com.kimleewontech.order.enums.OrderStatus;
-import com.kimleewontech.order.service.OrderAdminQueryService;
+import com.kimleewontech.order.service.OrderService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -18,12 +18,12 @@ import lombok.RequiredArgsConstructor;
 @Transactional(readOnly = true)
 public class AdminOrderService {
 
-	private final OrderAdminQueryService orderAdminQueryService;
+	private final OrderService orderService;
 
 	// 관리자 주문 목록: 주문번호/회원 이메일 검색, 상태 필터, 페이징
 	public PageResponse<AdminOrderFindResponse> findOrders(String keyword, OrderStatus status, Pageable pageable) {
 		return PageResponse.from(
-			orderAdminQueryService.findAdminOrders(keyword, status, pageable), AdminOrderFindResponse::from
+			orderService.findAdminOrders(keyword, status, pageable), AdminOrderFindResponse::from
 		);
 	}
 }

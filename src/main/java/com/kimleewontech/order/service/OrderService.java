@@ -10,6 +10,7 @@ import java.util.Map;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +21,7 @@ import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.common.response.PageResponse;
 import com.kimleewontech.common.security.auth.AuthMember;
 import com.kimleewontech.common.util.EscapeUtil;
+import com.kimleewontech.order.dto.info.OrderAdminInfo;
 import com.kimleewontech.order.dto.info.OrderSummaryInfo;
 import com.kimleewontech.order.dto.request.OrderCreateRequest;
 import com.kimleewontech.order.dto.request.OrderSearchRequest;
@@ -385,5 +387,19 @@ public class OrderService {
 				OrderSummaryInfo.of(summary.getOrderCount(), summary.getTotalPaidAmount()));
 		}
 		return summaryMap;
+	}
+
+	/**
+	 * 관리자 주문 목록을 조회한다. (관리자 주문 목록에서 사용)
+	 *
+	 * <ul>
+	 *   <li>주문번호 또는 회원 이메일 검색 (%, _는 글자 그대로), 상태 필터</li>
+	 *   <li>keyword, status가 null이면 전체</li>
+	 *   <li>다음으로 바꿀 수 있는 상태(nextStatus)를 같이 내려준다</li>
+	 * </ul>
+	 */
+	public Page<OrderAdminInfo> findAdminOrders(String keyword, OrderStatus status, Pageable pageable) {
+		return orderRepository.findAdminOrders(EscapeUtil.escapeKeyword(keyword), status, pageable)
+			.map(OrderAdminInfo::from);
 	}
 }

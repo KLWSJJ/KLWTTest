@@ -18,13 +18,13 @@ import com.kimleewontech.admin.dto.response.AdminOrderFindResponse;
 import com.kimleewontech.common.response.PageResponse;
 import com.kimleewontech.order.dto.info.OrderAdminInfo;
 import com.kimleewontech.order.enums.OrderStatus;
-import com.kimleewontech.order.service.OrderAdminQueryService;
+import com.kimleewontech.order.service.OrderService;
 
 @ExtendWith(MockitoExtension.class)
 class AdminOrderServiceTest {
 
 	@Mock
-	private OrderAdminQueryService orderAdminQueryService;
+	private OrderService orderService;
 
 	@InjectMocks
 	private AdminOrderService adminOrderService;
@@ -36,7 +36,7 @@ class AdminOrderServiceTest {
 		OrderAdminInfo info = mock(OrderAdminInfo.class);
 		given(info.getOrderId()).willReturn(1L);
 		given(info.getNextStatus()).willReturn(OrderStatus.PREPARING);
-		given(orderAdminQueryService.findAdminOrders("kim", OrderStatus.ORDERED, pageable))
+		given(orderService.findAdminOrders("kim", OrderStatus.ORDERED, pageable))
 			.willReturn(new PageImpl<>(List.of(info), pageable, 1));
 
 		// when

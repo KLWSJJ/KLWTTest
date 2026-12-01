@@ -19,28 +19,28 @@ import org.springframework.data.domain.Pageable;
 import com.kimleewontech.order.dto.info.OrderAdminInfo;
 import com.kimleewontech.order.entity.Order;
 import com.kimleewontech.order.enums.OrderStatus;
-import com.kimleewontech.order.repository.OrderAdminQueryRepository;
+import com.kimleewontech.order.repository.OrderRepository;
 import com.kimleewontech.user.entity.User;
 
 @ExtendWith(MockitoExtension.class)
-class OrderAdminQueryServiceTest {
+class OrderServiceFindAdminOrdersTest {
 
 	@Mock
-	private OrderAdminQueryRepository orderAdminQueryRepository;
+	private OrderRepository orderRepository;
 
 	@InjectMocks
-	private OrderAdminQueryService orderAdminQueryService;
+	private OrderService orderService;
 
 	@Test
 	void 관리자주문목록_검색어를_이스케이프하고_주문정보로_변환() {
 		// given (검색어 앞뒤 공백 제거, _는 글자 그대로 검색되게 \_로)
 		Pageable pageable = PageRequest.of(0, 20);
 		Order order = mockOrder(OrderStatus.ORDERED);
-		given(orderAdminQueryRepository.findAdminOrders("ORD\\_1", null, pageable))
+		given(orderRepository.findAdminOrders("ORD\\_1", null, pageable))
 			.willReturn(new PageImpl<>(List.of(order), pageable, 1));
 
 		// when
-		Page<OrderAdminInfo> result = orderAdminQueryService.findAdminOrders("  ORD_1  ", null, pageable);
+		Page<OrderAdminInfo> result = orderService.findAdminOrders("  ORD_1  ", null, pageable);
 
 		// then
 		assertThat(result.getTotalElements()).isEqualTo(1);
@@ -57,11 +57,11 @@ class OrderAdminQueryServiceTest {
 		// given
 		Pageable pageable = PageRequest.of(0, 20);
 		Order order = mockOrder(OrderStatus.DELIVERED);
-		given(orderAdminQueryRepository.findAdminOrders(null, OrderStatus.DELIVERED, pageable))
+		given(orderRepository.findAdminOrders(null, OrderStatus.DELIVERED, pageable))
 			.willReturn(new PageImpl<>(List.of(order), pageable, 1));
 
 		// when
-		Page<OrderAdminInfo> result = orderAdminQueryService.findAdminOrders(null, OrderStatus.DELIVERED, pageable);
+		Page<OrderAdminInfo> result = orderService.findAdminOrders(null, OrderStatus.DELIVERED, pageable);
 
 		// then
 		assertThat(result.getContent().get(0).getNextStatus()).isNull();
