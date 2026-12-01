@@ -10,4 +10,7 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
 
 	// 주문의 주문 항목 목록, 상품 ID 순 (재고 복구 시 락 순서를 통일해 데드락 방지)
 	List<OrderItem> findAllByOrder_IdOrderByProduct_IdAsc(Long orderId);
+
+	// 여러 주문의 주문 항목을 한 번에 조회 (목록 조회 N+1 방지), 상품 ID 순
+	List<OrderItem> findAllByOrder_IdInOrderByProduct_IdAsc(List<Long> orderIds);
 }

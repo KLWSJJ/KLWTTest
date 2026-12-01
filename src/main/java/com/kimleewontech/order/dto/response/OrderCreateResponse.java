@@ -1,6 +1,7 @@
 package com.kimleewontech.order.dto.response;
 
 import com.kimleewontech.order.entity.Order;
+import com.kimleewontech.order.enums.OrderStatus;
 
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -16,14 +17,14 @@ public class OrderCreateResponse {
 
 	private Long totalAmount;
 
-	private String status;
+	private OrderStatus status;
 
 	public static OrderCreateResponse from(Order order) {
 		return new OrderCreateResponse(
 			order.getId(),
 			order.getOrderNumber(),
 			order.getTotalAmount(),
-			order.getStatus().name()
+			OrderStatus.PENDING_PAYMENT
 		);
 	}
 }
