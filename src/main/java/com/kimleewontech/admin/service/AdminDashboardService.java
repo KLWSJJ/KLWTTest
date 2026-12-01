@@ -15,7 +15,7 @@ import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.order.dto.info.OrderDailySalesInfo;
 import com.kimleewontech.order.dto.info.OrderSalesInfo;
-import com.kimleewontech.order.service.OrderSalesService;
+import com.kimleewontech.order.service.OrderService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -25,7 +25,7 @@ import lombok.RequiredArgsConstructor;
 @Transactional(readOnly = true)
 public class AdminDashboardService {
 
-	private final OrderSalesService orderSalesService;
+	private final OrderService orderService;
 
 	// 기간 매출 합계와 하루씩 매출을 조회합니다.
 	public AdminDashboardResponse findDashboard(LocalDate from, LocalDate to) {
@@ -33,7 +33,7 @@ public class AdminDashboardService {
 		validatePeriod(from, to);
 
 		// 2. 주문 도메인에서 집계 받기 (주문이 있는 날만 옴)
-		OrderSalesInfo summary = orderSalesService.findSalesSummary(from, to);
+		OrderSalesInfo summary = orderService.findSalesSummary(from, to);
 
 		// 3. 날짜로 바로 찾을 수 있게 Map으로 바꾸기
 		Map<LocalDate, OrderDailySalesInfo> dailyByDate = new HashMap<>();

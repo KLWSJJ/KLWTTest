@@ -15,38 +15,37 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import com.kimleewontech.order.dto.info.OrderDailySalesInfo;
 import com.kimleewontech.order.dto.info.OrderSalesInfo;
-import com.kimleewontech.order.repository.OrderSalesRepository;
-import com.kimleewontech.order.repository.OrderSalesRepository.DailySalesTotal;
-import com.kimleewontech.order.repository.OrderSalesRepository.SalesTotal;
+import com.kimleewontech.order.repository.OrderRepository;
+import com.kimleewontech.order.repository.OrderRepository.DailySalesTotal;
+import com.kimleewontech.order.repository.OrderRepository.SalesTotal;
 
 @ExtendWith(MockitoExtension.class)
-class OrderSalesServiceTest {
+class OrderServiceFindSalesSummaryTest {
 
 	private static final LocalDate FROM = LocalDate.of(2026, 11, 1);
 	private static final LocalDate TO = LocalDate.of(2026, 11, 30);
-	// 날짜 → 시각: from 0시 이상 ~ (to 다음 날) 0시 미만
-	// 예) 11/1 ~ 11/30 → 11/1 00:00 이상, 12/1 00:00 미만 (11/30 하루 전체 포함)
+	// 11/1 ~ 11/30 조회 → 11/1 00:00 이상, 12/1 00:00 미만 (11/30 하루 전체 포함)
 	private static final LocalDateTime START = LocalDateTime.of(2026, 11, 1, 0, 0);
 	private static final LocalDateTime END = LocalDateTime.of(2026, 12, 1, 0, 0);
 
 	@Mock
-	private OrderSalesRepository orderSalesRepository;
+	private OrderRepository orderRepository;
 
 	@InjectMocks
-	private OrderSalesService orderSalesService;
+	private OrderService orderService;
 
 	@Test
 	void 매출집계_날짜를_시각으로_바꿔서_조회하고_합계를_그대로_전달() {
 		// given (가짜 결과를 먼저 만들고 설정)
 		SalesTotal paid = total(50000L, 3L);
 		SalesTotal refunded = total(8000L, 1L);
-		given(orderSalesRepository.sumPaid(START, END)).willReturn(paid);
-		given(orderSalesRepository.sumRefunded(START, END)).willReturn(refunded);
-		given(orderSalesRepository.sumPaidByDate(START, END)).willReturn(List.of());
-		given(orderSalesRepository.sumRefundedByDate(START, END)).willReturn(List.of());
+		given(orderRepository.sumPaid(START, END)).willReturn(paid);
+		given(orderRepository.sumRefunded(START, END)).willReturn(refunded);
+		given(orderRepository.sumPaidByDate(START, END)).willReturn(List.of());
+		given(orderRepository.sumRefundedByDate(START, END)).willReturn(List.of());
 
 		// when
-		OrderSalesInfo result = orderSalesService.findSalesSummary(FROM, TO);
+		OrderSalesInfo result = orderService.findSalesSummary(FROM, TO);
 
 		// then
 		assertThat(result.getPaidAmount()).isEqualTo(50000L);
@@ -67,13 +66,13 @@ class OrderSalesServiceTest {
 		List<DailySalesTotal> paidByDate = List.of(daily(nov5, 30000L, 2L), daily(nov7, 10000L, 1L));
 		List<DailySalesTotal> refundedByDate = List.of(daily(nov7, 5000L, 1L), daily(nov9, 8000L, 1L));
 
-		given(orderSalesRepository.sumPaid(START, END)).willReturn(paid);
-		given(orderSalesRepository.sumRefunded(START, END)).willReturn(refunded);
-		given(orderSalesRepository.sumPaidByDate(START, END)).willReturn(paidByDate);
-		given(orderSalesRepository.sumRefundedByDate(START, END)).willReturn(refundedByDate);
+		given(orderRepository.sumPaid(START, END)).willReturn(paid);
+		given(orderRepository.sumRefunded(START, END)).willReturn(refunded);
+		given(orderRepository.sumPaidByDate(START, END)).willReturn(paidByDate);
+		given(orderRepository.sumRefundedByDate(START, END)).willReturn(refundedByDate);
 
 		// when
-		List<OrderDailySalesInfo> result = orderSalesService.findSalesSummary(FROM, TO).getDaily();
+		List<OrderDailySalesInfo> result = orderService.findSalesSummary(FROM, TO).getDaily();
 
 		// then (3줄, 날짜 순)
 		assertThat(result).extracting(OrderDailySalesInfo::getDate).containsExactly(nov5, nov7, nov9);
@@ -91,7 +90,7 @@ class OrderSalesServiceTest {
 		assertThat(result.get(2).getOrderCount()).isZero();
 	}
 
-	// 가짜 쿼리 결과: 기간 합계
+	// 가짜 쿼리 결과: 기간 합계 (금액, 건수)
 	private SalesTotal total(Long amount, Long count) {
 		SalesTotal total = mock(SalesTotal.class);
 		given(total.getTotalAmount()).willReturn(amount);
@@ -99,7 +98,7 @@ class OrderSalesServiceTest {
 		return total;
 	}
 
-	// 가짜 쿼리 결과: 하루치 합계
+	// 가짜 쿼리 결과: 하루치 합계 (날짜, 금액, 건수)
 	private DailySalesTotal daily(LocalDate date, Long amount, Long count) {
 		DailySalesTotal daily = mock(DailySalesTotal.class);
 		given(daily.getSalesDate()).willReturn(date);

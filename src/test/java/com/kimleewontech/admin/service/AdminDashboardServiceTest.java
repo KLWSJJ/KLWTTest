@@ -18,13 +18,13 @@ import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.order.dto.info.OrderDailySalesInfo;
 import com.kimleewontech.order.dto.info.OrderSalesInfo;
-import com.kimleewontech.order.service.OrderSalesService;
+import com.kimleewontech.order.service.OrderService;
 
 @ExtendWith(MockitoExtension.class)
 class AdminDashboardServiceTest {
 
 	@Mock
-	private OrderSalesService orderSalesService;
+	private OrderService orderService;
 
 	@InjectMocks
 	private AdminDashboardService adminDashboardService;
@@ -37,7 +37,7 @@ class AdminDashboardServiceTest {
 		LocalDate nov2 = LocalDate.of(2026, 11, 2);
 		OrderSalesInfo summary = OrderSalesInfo.of(30000L, 5000L, 2L, 1L,
 			List.of(OrderDailySalesInfo.of(nov2, 30000L, 5000L, 2L)));
-		given(orderSalesService.findSalesSummary(from, to)).willReturn(summary);
+		given(orderService.findSalesSummary(from, to)).willReturn(summary);
 
 		// when
 		AdminDashboardResponse result = adminDashboardService.findDashboard(from, to);
@@ -70,7 +70,7 @@ class AdminDashboardServiceTest {
 			.isInstanceOf(BusinessException.class)
 			.extracting("errorCode")
 			.isEqualTo(ErrorCode.DASHBOARD_PERIOD_INVALID);
-		then(orderSalesService).shouldHaveNoInteractions();
+		then(orderService).shouldHaveNoInteractions();
 	}
 
 	@Test
@@ -84,6 +84,6 @@ class AdminDashboardServiceTest {
 			.isInstanceOf(BusinessException.class)
 			.extracting("errorCode")
 			.isEqualTo(ErrorCode.DASHBOARD_PERIOD_INVALID);
-		then(orderSalesService).shouldHaveNoInteractions();
+		then(orderService).shouldHaveNoInteractions();
 	}
 }
