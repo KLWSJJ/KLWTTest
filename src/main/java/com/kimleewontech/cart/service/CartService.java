@@ -74,17 +74,14 @@ public class CartService {
 	public CartItemCreateResponse createCartItem(Long userId, CartItemCreateRequest request) {
 
 		// 1. 상품 조회 (없거나 삭제된 상품이면 상품 쪽에서 404 PRODUCT_NOT_FOUND)
-		// TODO: findProduct가 Product 엔티티를 반환하는지 상품 담당자분에게 확인
 		Product product = productService.findProduct(request.getProductId());
 
 		// 2. 판매 중단 상품이면 404(API 명세서)
-		// TODO: 상품 쪽 에러코드 이름 확정 후 변경
 		if (product.getStatus() == ProductStatus.DISCONTINUED) {
 			throw new BusinessException(ErrorCode.PRODUCT_NOT_FOUND);
 		}
 
 		// 3. 품절(SOLDOUT 또는 재고 0)이면 409(API 명세)
-		// TODO: 에러코드 이름 확정 후 변경
 		if (product.getStatus() == ProductStatus.SOLDOUT || product.getStock() <= 0) {
 			throw new BusinessException(ErrorCode.OUT_OF_STOCK);
 		}

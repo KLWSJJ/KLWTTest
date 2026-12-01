@@ -25,18 +25,22 @@ public enum ErrorCode {
 	// 사용자
 	DUPLICATE_EMAIL(HttpStatus.CONFLICT, "USER_001", "이미 가입한 이메일입니다."),
 	USER_NOT_FOUND(HttpStatus.NOT_FOUND, "USER_002", "회원을 찾을 수 없습니다."),
+	INVALID_PASSWORD(HttpStatus.BAD_REQUEST, "USER_003", "비밀번호가 일치하지 않습니다."),
 
 	// 상품
 	PRODUCT_NOT_FOUND(HttpStatus.NOT_FOUND, "PRODUCT_001", "상품을 찾을 수 없습니다."),
 	OUT_OF_STOCK(HttpStatus.CONFLICT, "PRODUCT_002", "재고가 부족하거나 주문할 수 없는 상품입니다."),
 	INVALID_PRODUCT_PRICE(HttpStatus.BAD_REQUEST, "PRODUCT_003", "상품 가격은 0원 이상이어야 합니다."),
 	INVALID_PRODUCT_STOCK(HttpStatus.BAD_REQUEST, "PRODUCT_004", "재고는 0개 이상이어야 합니다."),
+	STOCK_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "PRODUCT_005", "재고는 재고 변경 API를 통해 수정해야 합니다."),
 
 	// 카트
 	CART_ITEM_NOT_FOUND(HttpStatus.NOT_FOUND, "CART_001", "장바구니 항목을 찾을 수 없습니다."),
 
 	//주문
 	ORDER_AMOUNT_INVALID(HttpStatus.BAD_REQUEST, "ORDER_001", "결제 금액이 0원인 주문은 생성할 수 없습니다."),
+	ORDER_NOT_FOUND(HttpStatus.NOT_FOUND, "ORDER_002", "주문을 찾을 수 없습니다."),
+	ORDER_PERIOD_INVALID(HttpStatus.BAD_REQUEST, "ORDER_003", "조회 기간이 올바르지 않습니다."),
 
 	//결제
 
