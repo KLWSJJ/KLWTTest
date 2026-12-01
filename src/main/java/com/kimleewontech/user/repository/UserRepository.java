@@ -20,6 +20,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
 	@Query("SELECT u FROM User u "
 		+ "WHERE u.deletedAt IS NULL "
-		+ "AND (u.name LIKE CONCAT('%', :keyword, '%') OR u.email LIKE CONCAT('%', :keyword, '%'))")
+		+ "AND (:keyword IS NULL "
+		+ "OR u.name LIKE CONCAT('%', :keyword, '%') ESCAPE '\\' "
+		+ "OR u.email LIKE CONCAT('%', :keyword, '%') ESCAPE '\\')")
 	Page<User> findUsersByKeyword(@Param("keyword") String keyword, Pageable pageable);
 }

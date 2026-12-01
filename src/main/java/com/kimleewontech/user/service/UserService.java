@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
+import com.kimleewontech.common.util.EscapeUtil;
 import com.kimleewontech.user.dto.request.UserUpdateRequest;
 import com.kimleewontech.user.dto.response.UserFindResponse;
 import com.kimleewontech.user.dto.response.UserUpdateResponse;
@@ -46,12 +47,7 @@ public class UserService {
 
 	// 4. 회원 목록 조회 (다른 도메인 공용, 이름·이메일 검색)
 	public Page<User> findUsers(String keyword, Pageable pageable) {
-
-		// 1. 검색어 정리 (없으면 빈 문자열 → 전체 조회)
-		String searchKeyword = (keyword == null) ? "" : keyword.trim();
-
-		// 2. 탈퇴하지 않은 회원 중 검색 + 페이징 조회
-		return userRepository.findUsersByKeyword(searchKeyword, pageable);
+		return userRepository.findUsersByKeyword(EscapeUtil.escapeKeyword(keyword), pageable);
 	}
 
 	// 5. 회원 삭제 (다른 도메인 공용)
