@@ -11,13 +11,13 @@ import lombok.Getter;
 
 @Getter
 public class ProductCustomerPageRequest {
-	private static final String DEFAULT_SORT = "latest";
+	private static final String DEFAULT_SORT = "LATEST";
 	private static final int DEFAULT_PAGE = 1;
 	private static final int DEFAULT_SIZE = 20;
 
 	private final String keyword;
 
-	@Pattern(regexp = "latest|price_asc|price_desc", message = "정렬은 latest, price_asc, price_desc만 가능합니다.")
+	@Pattern(regexp = "LATEST|PRICE_ASC|PRICE_DESC", message = "정렬은 LATEST, PRICE_ASC, PRICE_DESC만 가능합니다.")
 	private final String sort;
 
 	@Min(value = 1, message = "페이지는 {value} 이상이어야 합니다.")
@@ -43,8 +43,8 @@ public class ProductCustomerPageRequest {
 		Sort latest = Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"));
 
 		return switch (sort) {
-			case "price_asc" -> Sort.by(Sort.Direction.ASC, "price").and(latest);
-			case "price_desc" -> Sort.by(Sort.Direction.DESC, "price").and(latest);
+			case "PRICE_ASC" -> Sort.by(Sort.Direction.ASC, "price").and(latest);
+			case "PRICE_DESC" -> Sort.by(Sort.Direction.DESC, "price").and(latest);
 			default -> latest;
 		};
 	}
