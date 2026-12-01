@@ -3,8 +3,12 @@ package com.kimleewontech.order.repository;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,7 +16,43 @@ import org.springframework.data.repository.query.Param;
 import com.kimleewontech.order.entity.Order;
 import com.kimleewontech.order.enums.OrderStatus;
 
+import jakarta.persistence.LockModeType;
+
 public interface OrderRepository extends JpaRepository<Order, Long> {
+
+	// 본인 주문만 조회 (다른 사람 주문이면 빈 값)
+	Optional<Order> findByIdAndUser_Id(Long orderId, Long userId);
+
+	// 본인 주문을 잠그고 조회 (취소 · 배송지 변경이 스케줄러 만료 · 관리자 상태 변경과 겹쳐 상태를 덮어쓰거나 재고가 두 번 복구되는 것 방지)
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("SELECT o FROM Order o WHERE o.id = :orderId AND o.user.id = :userId")
+	Optional<Order> findByIdAndUserIdForUpdate(@Param("orderId") Long orderId, @Param("userId") Long userId);
+
+	/**
+	 * 본인 주문 목록을 기간 · 상태 · 상품명으로 검색한다. (status, keyword가 null이면 조건 제외)
+	 *
+	 * <p>상품명은 주문 당시 이름(스냅샷)으로 검색 → 삭제된 상품의 주문도 검색된다.
+	 *
+	 * @param keyword  %, _ 가 이스케이프된 검색어
+	 * @param start    조회 시작 시각 (포함)
+	 * @param end      조회 끝 시각 (미포함)
+	 * @param pageable 페이지, 개수, 정렬
+	 */
+	@Query("""
+		SELECT o FROM Order o
+		WHERE o.user.id = :userId
+		  AND o.createdAt >= :start AND o.createdAt < :end
+		  AND (:status IS NULL OR o.status = :status)
+		  AND (:keyword IS NULL OR EXISTS (
+		      SELECT 1 FROM OrderItem oi
+		      WHERE oi.order = o AND oi.productName LIKE CONCAT('%', :keyword, '%') ESCAPE '\\'))
+		""")
+	Page<Order> findOrderList(@Param("userId") Long userId,
+		@Param("keyword") String keyword,
+		@Param("status") OrderStatus status,
+		@Param("start") LocalDateTime start,
+		@Param("end") LocalDateTime end,
+		Pageable pageable);
 
 	// 결제대기 상태로 기준 시각보다 먼저 만들어진 주문 ID 목록 (스케줄러 만료 대상)
 	@Query("SELECT o.id FROM Order o "
@@ -41,4 +81,28 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
 	// 회원에게 주어진 상태 중 하나인 주문이 있는지
 	boolean existsByUserIdAndStatusIn(Long userId, Collection<OrderStatus> statuses);
+
+	/**
+	 * 회원별 주문 수와 결제 금액 합계를 한 번에 집계한다. (GROUP BY 1번, N+1 방지)
+	 *
+	 * <p>주문이 없는 회원은 결과에 나오지 않는다.
+	 *
+	 * @param userIds  집계할 회원 ID 목록 (비어 있으면 안 됨)
+	 * @param statuses 집계할 주문 상태
+	 */
+	@Query("SELECT o.user.id AS userId, COUNT(o) AS orderCount, COALESCE(SUM(o.totalAmount), 0) AS totalPaidAmount "
+		+ "FROM Order o "
+		+ "WHERE o.user.id IN :userIds AND o.status IN :statuses "
+		+ "GROUP BY o.user.id")
+	List<UserOrderSummary> sumOrdersByUserIds(@Param("userIds") Collection<Long> userIds,
+		@Param("statuses") Collection<OrderStatus> statuses);
+
+	// 회원별 주문 집계 한 줄 (sumOrdersByUserIds 결과)
+	interface UserOrderSummary {
+		Long getUserId();
+
+		Long getOrderCount();
+
+		Long getTotalPaidAmount();
+	}
 }
