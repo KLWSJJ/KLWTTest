@@ -2,7 +2,7 @@ package com.kimleewontech.admin.dto.response;
 
 import java.time.LocalDateTime;
 
-import com.Kimleewontech.order.dto.info.AdminOrderInfo;
+import com.kimleewontech.order.dto.info.OrderAdminInfo;
 import com.kimleewontech.order.enums.OrderStatus;
 
 import lombok.AccessLevel;
@@ -24,7 +24,7 @@ public class AdminOrderFindResponse {
 	private final OrderStatus nextStatus;
 	private final LocalDateTime createdAt;
 
-	public static AdminOrderFindResponse from(AdminOrderInfo info) {
+	public static AdminOrderFindResponse from(OrderAdminInfo info) {
 		return new AdminOrderFindResponse(info.getOrderId(), info.getOrderNumber(), info.getUserEmail(),
 			info.getTotalAmount(), info.getStatus(), info.getNextStatus(), info.getCreatedAt()
 		);
