@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.BDDMockito.*;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -262,5 +264,35 @@ class AdminServiceTest {
 			.extracting("errorCode")
 			.isEqualTo(ErrorCode.ACCESS_DENIED);
 		then(adminRepository).should(never()).findByUserIdAndDeletedAtIsNull(USER_ID);
+	}
+	// ==== 관리자 등급 여러 명 조회 ====
+
+	@Test
+	void 관리자등급조회_빈_목록이면_조회하지_않고_빈_Map() {
+		// when
+		Map<Long, AdminLevel> result = adminService.findAdminLevels(List.of());
+
+		// then
+		assertThat(result).isEmpty();
+		then(adminRepository).should(never()).findAllByUserIdInAndDeletedAtIsNull(any());
+	}
+
+	@Test
+	void 관리자등급조회_관리자인_회원만_Map에_담김() {
+		// given (1번은 MANAGER, 2번은 일반 회원)
+		User user = mock(User.class);
+		given(user.getId()).willReturn(1L);
+		Admin admin = mock(Admin.class);
+		given(admin.getUser()).willReturn(user);
+		given(admin.getAdminLevel()).willReturn(AdminLevel.MANAGER);
+		given(adminRepository.findAllByUserIdInAndDeletedAtIsNull(List.of(1L, 2L))).willReturn(List.of(admin));
+
+		// when
+		Map<Long, AdminLevel> result = adminService.findAdminLevels(List.of(1L, 2L));
+
+		// then
+		assertThat(result).hasSize(1);
+		assertThat(result.get(1L)).isEqualTo(AdminLevel.MANAGER);
+		assertThat(result.get(2L)).isNull();
 	}
 }
