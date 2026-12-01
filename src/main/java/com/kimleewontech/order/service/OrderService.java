@@ -25,6 +25,7 @@ import com.kimleewontech.common.util.EscapeUtil;
 import com.kimleewontech.order.dto.info.OrderAdminInfo;
 import com.kimleewontech.order.dto.info.OrderDailySalesInfo;
 import com.kimleewontech.order.dto.info.OrderSalesInfo;
+import com.kimleewontech.order.dto.info.OrderStatusInfo;
 import com.kimleewontech.order.dto.info.OrderSummaryInfo;
 import com.kimleewontech.order.dto.request.OrderCreateRequest;
 import com.kimleewontech.order.dto.request.OrderSearchRequest;
@@ -404,6 +405,15 @@ public class OrderService {
 	public Page<OrderAdminInfo> findAdminOrders(String keyword, OrderStatus status, Pageable pageable) {
 		return orderRepository.findAdminOrders(EscapeUtil.escapeKeyword(keyword), status, pageable)
 			.map(OrderAdminInfo::from);
+	}
+
+	// 관리자 주문 상태 변경: 한 단계씩만 (주문완료 → 상품준비중 → 배송준비중 → 배송중 → 배송완료)
+	@Transactional
+	public OrderStatusInfo updateOrderStatus(Long orderId) {
+		Order order = orderRepository.findById(orderId)
+			.orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+		order.updateNextStatus();
+		return OrderStatusInfo.from(order);
 	}
 
 	/**
