@@ -23,6 +23,7 @@ import com.kimleewontech.product.dto.response.ProductStatusUpdateResponse;
 import com.kimleewontech.product.dto.response.ProductStockUpdateResponse;
 import com.kimleewontech.product.dto.response.ProductUpdateResponse;
 import com.kimleewontech.product.entity.Product;
+import com.kimleewontech.product.enums.ProductStatus;
 import com.kimleewontech.product.repository.ProductRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -61,6 +62,7 @@ public class AdminProductService {
 		return ProductCreateResponse.from(savedProduct);
 	}
 
+	// 기능 : 관리자 상품 정보 수정
 	@Transactional
 	public ProductUpdateResponse updateProduct(Long productId, ProductUpdateRequest request) {
 		// 상품 정보 수정 시 재고 변경 요청 차단
@@ -83,7 +85,7 @@ public class AdminProductService {
 		return ProductUpdateResponse.from(product);
 	}
 
-	// 기능 : 관리자 상품 상태 변경
+	// 기능 : 관리자 상품 상태 변경 및 장바구니 정리
 	@Transactional
 	public ProductStatusUpdateResponse updateStatus(Long productId, ProductStatusUpdateRequest request) {
 		// 삭제되지 않은 상품 조회 및 존재하지 않을 경우 예외 처리
@@ -92,7 +94,12 @@ public class AdminProductService {
 		// 상품 판매 상태 변경
 		product.updateStatus(request.getStatus());
 
-		// 변경된 상품 정보를 응답 DTO로 변환하여 반환
+		// 판매 중단 상품은 모든 장바구니에서 제거
+		if (product.getStatus() == ProductStatus.DISCONTINUED) {
+			cartService.clearCartByProduct(productId);
+		}
+
+		// 변경된 상품 정보 반환
 		return ProductStatusUpdateResponse.from(product);
 	}
 
@@ -134,7 +141,7 @@ public class AdminProductService {
 	public void deleteProduct(Long productId, Long memberId) {
 		// soft delete
 		Product product = findProduct(productId);
-		
+
 		// deleted_at, deleted_by 기록
 		product.softDelete(memberId);
 
