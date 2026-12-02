@@ -1,5 +1,6 @@
-package com.kimleewontech.web; // ← 프로젝트 패키지에 맞게 바꾸세요
+package com.kimleewontech.web;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,6 +13,17 @@ import org.springframework.web.bind.annotation.PathVariable;
  */
 @Controller
 public class ViewController {
+
+	// 속성 : PortOne 결제창 설정 (공개돼도 되는 값)
+	private final String storeId;
+	private final String channelKey;
+
+	public ViewController(
+		@Value("${portone.store-id:}") String storeId,
+		@Value("${portone.channel-key:}") String channelKey) {
+		this.storeId = storeId;
+		this.channelKey = channelKey;
+	}
 
 	@GetMapping("/")
 	public String home() {
@@ -41,14 +53,17 @@ public class ViewController {
 		return "product/detail";
 	}
 
-	// ---- 장바구니 · 주문 (5, 6, 7, 11, 12, 14) ----
+	// ---- 장바구니 · 주문 · 결제 (5, 6, 7, 8, 9, 11, 12, 14) ----
 	@GetMapping("/cart")
 	public String cart() {
 		return "cart/cart";
 	}
 
 	@GetMapping("/checkout")
-	public String checkout() {
+	public String checkout(Model model) {
+		// 결제창(PortOne SDK)에 필요한 값
+		model.addAttribute("storeId", storeId);
+		model.addAttribute("channelKey", channelKey);
 		return "order/checkout";
 	}
 
