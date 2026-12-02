@@ -27,7 +27,6 @@ import com.kimleewontech.product.dto.response.ProductStatusUpdateResponse;
 import com.kimleewontech.product.dto.response.ProductStockUpdateResponse;
 import com.kimleewontech.product.dto.response.ProductUpdateResponse;
 import com.kimleewontech.product.service.AdminProductService;
-import com.kimleewontech.product.service.ProductService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -38,7 +37,6 @@ import lombok.RequiredArgsConstructor;
 public class AdminProductController {
 
 	// 속성
-	private final ProductService productService;
 	private final AdminProductService adminProductService;
 
 	// 기능 : 관리자 상품 재고 변경
