@@ -2,6 +2,7 @@ package com.kimleewontech.common.config;
 
 import java.io.IOException;
 
+import org.springframework.boot.security.autoconfigure.web.servlet.PathRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -57,18 +58,35 @@ public class SecurityConfig {
 
 			// 권한
 			.authorizeHttpRequests(auth -> auth
-				.requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
-				.requestMatchers("/api/auth/signup", "/api/auth/login").permitAll()
-				.requestMatchers(HttpMethod.GET, "/api/customer/products", "/api/customer/products/**").permitAll()
+				// 화면 (Thymeleaf)
+				.requestMatchers(PathRequest.toStaticResources().atCommonLocations())
+				.permitAll()  // css, js, images, favicon
+				.requestMatchers(HttpMethod.GET, "/", "/signup", "/login", "/cart", "/checkout",
+					"/products/**", "/orders/**", "/mypage/**", "/admin/**")
+				.permitAll()
+				.requestMatchers("/error")
+				.permitAll()
+
+				// Api
+				.requestMatchers(HttpMethod.GET, "/actuator/health")
+				.permitAll()
+				.requestMatchers("/api/auth/signup", "/api/auth/login")
+				.permitAll()
+				.requestMatchers(HttpMethod.GET, "/api/customer/products", "/api/customer/products/**")
+				.permitAll()
 				.requestMatchers(
 					"/api/customer/carts/**",
 					"/api/customer/orders/**",
 					"/api/customer/payments/**"
-				).hasRole("USER")
-				.requestMatchers("/api/admin/admins/**").hasAuthority("ADMIN_SUPER")
-				.requestMatchers("/api/admin/**").hasRole("ADMIN")
+				)
+				.hasRole("USER")
+				.requestMatchers("/api/admin/admins/**")
+				.hasAuthority("ADMIN_SUPER")
+				.requestMatchers("/api/admin/**")
+				.hasRole("ADMIN")
 
-				.anyRequest().authenticated()
+				.anyRequest()
+				.authenticated()
 			)
 			.addFilterBefore(new JwtAuthFilter(jwtProvider), UsernamePasswordAuthenticationFilter.class)
 			.build();
