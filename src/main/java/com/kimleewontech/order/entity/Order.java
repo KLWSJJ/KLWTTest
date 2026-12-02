@@ -139,4 +139,13 @@ public class Order extends BaseEntity {
 		long random = RANDOM.nextLong(1_000_000_000_000L); // 0 ~ 999,999,999,999
 		return dateTime + "-" + String.format("%012d", random);
 	}
+
+	// 주문 상태를 다음 단계로 변경 (주문완료 → 상품준비중 → 배송준비중 → 배송중 → 배송완료)
+	public void updateNextStatus() {
+		OrderStatus nextStatus = status.findNextStatus();
+		if (nextStatus == null) {
+			throw new BusinessException(ErrorCode.ORDER_STATUS_NOT_UPDATABLE);
+		}
+		this.status = nextStatus;
+	}
 }

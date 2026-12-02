@@ -6,6 +6,9 @@ import org.springframework.transaction.annotation.Transactional;
 import com.kimleewontech.admin.entity.Admin;
 import com.kimleewontech.admin.service.AdminService;
 import com.kimleewontech.cart.service.CartService;
+import com.kimleewontech.product.dto.request.ProductStatusUpdateRequest;
+import com.kimleewontech.product.dto.response.ProductStatusUpdateResponse;
+import com.kimleewontech.product.enums.ProductStatus;
 import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.product.dto.request.ProductCreateRequest;
@@ -25,10 +28,12 @@ import lombok.RequiredArgsConstructor;
 public class AdminProductService {
 
 	// 속성
+	private final ProductService productService;
 	private final ProductRepository productRepository;
 	private final AdminService adminService;
 	private final CartService cartService;
 
+	// 기능 : 관리자 상품 상태 변경 및 장바구리 정리
 	// 기능 : 관리자 상품 등록
 	@Transactional
 	public ProductCreateResponse createProduct(Long userId, ProductCreateRequest request) {
@@ -55,6 +60,9 @@ public class AdminProductService {
 
 	// 기능 : 관리자 상품 정보 수정
 	@Transactional
+	public ProductStatusUpdateResponse updateStatus(Long productId, ProductStatusUpdateRequest request) {
+		// 상품 상태 변경 및 변경된 상품 정보 반환받기
+		ProductStatusUpdateResponse response = productService.updateStatus(productId, request);
 	public ProductUpdateResponse updateProduct(Long productId, ProductUpdateRequest request) {
 		// 상품 정보 수정 시 재고 변경 요청 차단
 		if (request.getStock() != null) {
@@ -95,6 +103,10 @@ public class AdminProductService {
 		// soft delete
 		Product product = findProduct(productId);
 
+		// 판매 중단 상품은 모든 장바구니에서 제거
+		if (response.getStatus() == ProductStatus.DISCONTINUED) {
+			cartService.clearCartByProduct(productId);
+		}
 		// deleted_at, deleted_by 기록
 		product.softDelete(memberId);
 
@@ -102,6 +114,8 @@ public class AdminProductService {
 		cartService.clearCartByProduct(productId);
 	}
 
+		// 변경된 상품 정보 반환
+		return response;
 	// 삭제되지 않은 상품 조회 (없거나 삭제됨 → PRODUCT_NOT_FOUND)
 	private Product findProduct(Long productId) {
 		return productRepository.findByIdAndDeletedAtIsNull(productId)

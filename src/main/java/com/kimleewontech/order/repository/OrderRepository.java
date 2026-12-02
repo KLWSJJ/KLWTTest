@@ -1,5 +1,6 @@
 package com.kimleewontech.order.repository;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -126,6 +127,48 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 		@Param("status") OrderStatus status,
 		Pageable pageable);
 
+	/**
+	 * 매출 대시보드: 기간 결제 합계 (paid_at 기준, start 이상 end 미만)
+	 *
+	 * <p>결제대기 · 취소 · 만료 주문은 paid_at이 없어서 자동으로 빠진다.
+	 */
+	@Query("""
+		SELECT COALESCE(SUM(o.totalAmount), 0) AS totalAmount, COUNT(o) AS orderCount
+		FROM Order o
+		WHERE o.paidAt >= :start AND o.paidAt < :end
+		""")
+	SalesTotal sumPaid(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+	// 매출 대시보드: 기간 환불 합계 (refunded_at 기준, start 이상 end 미만)
+	@Query("""
+		SELECT COALESCE(SUM(o.totalAmount), 0) AS totalAmount, COUNT(o) AS orderCount
+		FROM Order o
+		WHERE o.refundedAt >= :start AND o.refundedAt < :end
+		""")
+	SalesTotal sumRefunded(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+	// 매출 대시보드: 날짜별 결제 합계 (결제가 있는 날만, 날짜 순)
+	@Query("""
+		SELECT CAST(o.paidAt AS LocalDate) AS salesDate,
+		       SUM(o.totalAmount) AS totalAmount, COUNT(o) AS orderCount
+		FROM Order o
+		WHERE o.paidAt >= :start AND o.paidAt < :end
+		GROUP BY CAST(o.paidAt AS LocalDate)
+		ORDER BY CAST(o.paidAt AS LocalDate)
+		""")
+	List<DailySalesTotal> sumPaidByDate(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+	// 매출 대시보드: 날짜별 환불 합계 (환불이 있는 날만, 날짜 순)
+	@Query("""
+		SELECT CAST(o.refundedAt AS LocalDate) AS salesDate,
+		       SUM(o.totalAmount) AS totalAmount, COUNT(o) AS orderCount
+		FROM Order o
+		WHERE o.refundedAt >= :start AND o.refundedAt < :end
+		GROUP BY CAST(o.refundedAt AS LocalDate)
+		ORDER BY CAST(o.refundedAt AS LocalDate)
+		""")
+	List<DailySalesTotal> sumRefundedByDate(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
 	// 회원별 주문 집계 한 줄 (sumOrdersByUserIds 결과)
 	interface UserOrderSummary {
 		Long getUserId();
@@ -133,5 +176,21 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 		Long getOrderCount();
 
 		Long getTotalPaidAmount();
+	}
+	
+	// 기간 합계 쿼리의 결과 (기간 전체를 더한 값, 항상 1행)
+	interface SalesTotal {
+		Long getTotalAmount();
+
+		Long getOrderCount();
+	}
+
+	// 날짜별 합계 쿼리의 결과 중 하루치 (날짜마다 1행)
+	interface DailySalesTotal {
+		LocalDate getSalesDate();
+
+		Long getTotalAmount();
+
+		Long getOrderCount();
 	}
 }

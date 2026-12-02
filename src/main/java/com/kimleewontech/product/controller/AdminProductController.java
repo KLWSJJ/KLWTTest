@@ -3,6 +3,8 @@ package com.kimleewontech.product.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -12,13 +14,20 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.kimleewontech.common.response.ApiResponse;
+import com.kimleewontech.common.response.PageResponse;
 import com.kimleewontech.common.security.auth.AuthMember;
+import com.kimleewontech.product.dto.request.ProductAdminPageRequest;
 import com.kimleewontech.product.dto.request.ProductCreateRequest;
+import com.kimleewontech.product.dto.request.ProductStatusUpdateRequest;
 import com.kimleewontech.product.dto.request.ProductStockUpdateRequest;
 import com.kimleewontech.product.dto.request.ProductUpdateRequest;
+import com.kimleewontech.product.dto.response.ProductAdminPageResponse;
 import com.kimleewontech.product.dto.response.ProductCreateResponse;
+import com.kimleewontech.product.dto.response.ProductStatusUpdateResponse;
 import com.kimleewontech.product.dto.response.ProductStockUpdateResponse;
 import com.kimleewontech.product.dto.response.ProductUpdateResponse;
+import com.kimleewontech.product.service.AdminProductService;
+import com.kimleewontech.product.service.ProductService;
 import com.kimleewontech.product.service.AdminProductService;
 
 import jakarta.validation.Valid;
@@ -30,6 +39,8 @@ import lombok.RequiredArgsConstructor;
 public class AdminProductController {
 
 	// 속성
+	private final ProductService productService;
+	private final AdminProductService adminProductService;
 	private final AdminProductService adminProductService;
 
 	// 기능 : 관리자 상품 재고 변경
@@ -66,6 +77,29 @@ public class AdminProductController {
 
 		// 공통 응답 형식으로 변환하여 반환
 		return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(response, HttpStatus.CREATED));
+	}
+
+	// 기능 : 관리자 상품 목록 조회
+	@GetMapping
+	public ResponseEntity<ApiResponse<PageResponse<ProductAdminPageResponse>>> findAdminProducts(
+		@Valid @ModelAttribute ProductAdminPageRequest request) {
+		// 관리자 상품 목록 조회 서비스 호출
+		PageResponse<ProductAdminPageResponse> response = productService.findAdminProducts(request);
+
+		// 공통 응답 형식으로 변환하여 반환
+		return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.ok(response, HttpStatus.OK));
+	}
+
+	// 기능 : 관리자 상품 상태 변경
+	@PatchMapping("/{productId}/statuses")
+	public ResponseEntity<ApiResponse<ProductStatusUpdateResponse>> updateStatus(
+		@PathVariable Long productId,
+		@Valid @RequestBody ProductStatusUpdateRequest request) {
+		// 상품 상태 변경 및 장바구니 정리 서비스 호출
+		ProductStatusUpdateResponse response = adminProductService.updateStatus(productId, request);
+
+		// 공통 응답 형식으로 변환하여 반환
+		return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.ok(response, HttpStatus.OK));
 	}
 
 	// 기능 : 관리자 상품 삭제 (Soft Delete)

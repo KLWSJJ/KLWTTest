@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.kimleewontech.admin.dto.response.AdminOrderFindResponse;
+import com.kimleewontech.admin.dto.response.AdminOrderStatusResponse;
 import com.kimleewontech.common.response.PageResponse;
 import com.kimleewontech.order.enums.OrderStatus;
 import com.kimleewontech.order.service.OrderService;
@@ -25,5 +26,10 @@ public class AdminOrderService {
 		return PageResponse.from(
 			orderService.findAdminOrders(keyword, status, pageable), AdminOrderFindResponse::from
 		);
+	}
+
+	@Transactional
+	public AdminOrderStatusResponse updateOrderStatus(Long orderId) {
+		return AdminOrderStatusResponse.from(orderService.updateOrderStatus(orderId));
 	}
 }
