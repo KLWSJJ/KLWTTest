@@ -3,31 +3,17 @@ package com.kimleewontech.product.service;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.kimleewontech.admin.entity.Admin;
-import com.kimleewontech.admin.service.AdminService;
 import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.common.response.PageResponse;
 import com.kimleewontech.common.util.EscapeUtil;
 import com.kimleewontech.product.dto.info.ProductOrderInfo;
-import com.kimleewontech.product.dto.request.ProductAdminPageRequest;
-import com.kimleewontech.product.dto.request.ProductCreateRequest;
 import com.kimleewontech.product.dto.request.ProductCustomerPageRequest;
-import com.kimleewontech.product.dto.request.ProductStatusUpdateRequest;
-import com.kimleewontech.product.dto.request.ProductStockUpdateRequest;
-import com.kimleewontech.product.dto.request.ProductUpdateRequest;
-import com.kimleewontech.product.dto.response.ProductAdminPageResponse;
-import com.kimleewontech.product.dto.response.ProductCreateResponse;
 import com.kimleewontech.product.dto.response.ProductCustomerDetailResponse;
 import com.kimleewontech.product.dto.response.ProductCustomerPageResponse;
-import com.kimleewontech.product.dto.response.ProductStatusUpdateResponse;
-import com.kimleewontech.product.dto.response.ProductStockUpdateResponse;
-import com.kimleewontech.product.dto.response.ProductUpdateResponse;
 import com.kimleewontech.product.entity.Product;
 import com.kimleewontech.product.enums.ProductStatus;
 import com.kimleewontech.product.repository.ProductRepository;
@@ -41,7 +27,6 @@ public class ProductService {
 
 	// 속성
 	private final ProductRepository productRepository;
-	private final AdminService adminService;
 
 	// 기능 : 주문 생성 시 상품 재고 차감
 	@Transactional
@@ -103,19 +88,6 @@ public class ProductService {
 		return orderInfos;
 	}
 
-	// 기능 : 관리자 상품 재고 변경
-	@Transactional
-	public ProductStockUpdateResponse updateStock(Long productId, ProductStockUpdateRequest request) {
-		// 삭제되지 않은 상품 조회 및 존재하지 않을 경우 예외 처리
-		Product product = findProduct(productId);
-
-		// 상품 재고 및 판매 상태 변경
-		product.updateStock(request.getStock());
-
-		// 변경된 상품 정보를 응답 DTO로 변환하여 반환
-		return ProductStockUpdateResponse.from(product);
-	}
-
 	// 기능 : 주문 취소 및 환불 시 상품 재고 복구
 	@Transactional
 	public void restoreStock(Long productId, int quantity) {
@@ -142,53 +114,6 @@ public class ProductService {
 			.orElseThrow(() -> new BusinessException(ErrorCode.PRODUCT_NOT_FOUND));
 	}
 
-	// 기능 : 관리자 상품 등록
-	@Transactional
-	public ProductCreateResponse createProduct(Long userId, ProductCreateRequest request) {
-		// 상품을 등록하는 관리자 조회
-		Admin admin = adminService.findAdmin(userId);
-
-		// 상품 객체 생성
-		Product product = Product.create(
-			admin,
-			request.getName(),
-			request.getPrice(),
-			request.getStock(),
-			request.getStatus(),
-			request.getDescription(),
-			request.getImageUrl()
-		);
-
-		// 상품 DB 저장
-		Product savedProduct = productRepository.save(product);
-
-		// 저장된 상품 정보를 응답 DTO로 변환하여 반환
-		return ProductCreateResponse.from(savedProduct);
-	}
-
-	// 기능 : 관리자 상품 정보 수정
-	@Transactional
-	public ProductUpdateResponse updateProduct(Long productId, ProductUpdateRequest request) {
-		// 상품 정보 수정 시 재고 변경 요청 차단
-		if (request.getStock() != null) {
-			throw new BusinessException(ErrorCode.STOCK_NOT_ALLOWED);
-		}
-
-		// 삭제되지 않은 상품 조회 및 존재하지 않을 경우 예외 처리
-		Product product = findProduct(productId);
-
-		// 전달받은 상품 정보만 변경
-		product.updateProduct(
-			request.getName(),
-			request.getPrice(),
-			request.getDescription(),
-			request.getImageUrl()
-		);
-
-		// 변경된 상품 정보를 응답 DTO로 변환하여 반환
-		return ProductUpdateResponse.from(product);
-	}
-
 	// 기능 : 고객 상품 목록 조회 (검색 · 정렬 · 페이징)
 	public PageResponse<ProductCustomerPageResponse> findProducts(ProductCustomerPageRequest request) {
 		String keyword = EscapeUtil.escapeKeyword(request.getKeyword());
@@ -206,38 +131,5 @@ public class ProductService {
 		}
 
 		return ProductCustomerDetailResponse.from(product);
-	}
-
-	// 기능 : 관리자 상품 목록 조회 (검색 정렬 페이징)
-	public PageResponse<ProductAdminPageResponse> findAdminProducts(ProductAdminPageRequest request) {
-		// 페이징 및 정렬 조건 가져오기
-		Pageable pageable = request.toPageable();
-
-		// 상품명 검색어 특수문자 처리
-		String keyword = EscapeUtil.escapeKeyword(request.getKeyword());
-
-		// 검색 조건에 따른 상품 목록 조회
-		Page<Product> products = productRepository.searchAdminProducts(
-			pageable,
-			keyword,
-			request.getStockLte(),
-			request.getStatus()
-		);
-
-		// 조회한 상품을 응답 DTO로 변환하여 페이징 정보와 함께 반환
-		return PageResponse.from(products, ProductAdminPageResponse::from);
-	}
-
-	// 기능 : 관리자 상품 상태 변경
-	@Transactional
-	public ProductStatusUpdateResponse updateStatus(Long productId, ProductStatusUpdateRequest request) {
-		// 삭제되지 않은 상품 조회 및 존재하지 않을 경우 예외 처리
-		Product product = findProduct(productId);
-
-		// 상품 판매 상태 변경
-		product.updateStatus(request.getStatus());
-
-		// 변경된 상품 정보를 응답 DTO로 변환하여 반환
-		return ProductStatusUpdateResponse.from(product);
 	}
 }

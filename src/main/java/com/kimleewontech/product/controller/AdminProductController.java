@@ -3,6 +3,7 @@ package com.kimleewontech.product.controller;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -26,7 +27,6 @@ import com.kimleewontech.product.dto.response.ProductStatusUpdateResponse;
 import com.kimleewontech.product.dto.response.ProductStockUpdateResponse;
 import com.kimleewontech.product.dto.response.ProductUpdateResponse;
 import com.kimleewontech.product.service.AdminProductService;
-import com.kimleewontech.product.service.ProductService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +37,6 @@ import lombok.RequiredArgsConstructor;
 public class AdminProductController {
 
 	// 속성
-	private final ProductService productService;
 	private final AdminProductService adminProductService;
 
 	// 기능 : 관리자 상품 재고 변경
@@ -46,7 +45,7 @@ public class AdminProductController {
 		@PathVariable Long productId,
 		@Valid @RequestBody ProductStockUpdateRequest request) {
 		// 상품 재고 변경 서비스 호출
-		ProductStockUpdateResponse response = productService.updateStock(productId, request);
+		ProductStockUpdateResponse response = adminProductService.updateStock(productId, request);
 
 		// 공통 응답 형식으로 변환하여 반환
 		return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.ok(response, HttpStatus.OK));
@@ -58,7 +57,7 @@ public class AdminProductController {
 		@PathVariable Long productId,
 		@Valid @RequestBody ProductUpdateRequest request) {
 		// 상품 정보 수정 서비스 호출
-		ProductUpdateResponse response = productService.updateProduct(productId, request);
+		ProductUpdateResponse response = adminProductService.updateProduct(productId, request);
 
 		// 공통 응답 형식으로 변환하여 반환
 		return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.ok(response, HttpStatus.OK));
@@ -70,7 +69,7 @@ public class AdminProductController {
 		@AuthenticationPrincipal AuthMember authMember,
 		@Valid @RequestBody ProductCreateRequest request) {
 		// 상품 등록 서비스 호출
-		ProductCreateResponse response = productService.createProduct(authMember.getMemberId(), request);
+		ProductCreateResponse response = adminProductService.createProduct(authMember.getMemberId(), request);
 
 		// 공통 응답 형식으로 변환하여 반환
 		return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(response, HttpStatus.CREATED));
@@ -81,7 +80,7 @@ public class AdminProductController {
 	public ResponseEntity<ApiResponse<PageResponse<ProductAdminPageResponse>>> findAdminProducts(
 		@Valid @ModelAttribute ProductAdminPageRequest request) {
 		// 관리자 상품 목록 조회 서비스 호출
-		PageResponse<ProductAdminPageResponse> response = productService.findAdminProducts(request);
+		PageResponse<ProductAdminPageResponse> response = adminProductService.findAdminProducts(request);
 
 		// 공통 응답 형식으로 변환하여 반환
 		return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.ok(response, HttpStatus.OK));
@@ -97,5 +96,17 @@ public class AdminProductController {
 
 		// 공통 응답 형식으로 변환하여 반환
 		return ResponseEntity.status(HttpStatus.OK).body(ApiResponse.ok(response, HttpStatus.OK));
+	}
+
+	// 기능 : 관리자 상품 삭제 (Soft Delete)
+	@DeleteMapping("/{productId}")
+	public ResponseEntity<Void> deleteProduct(
+		@PathVariable Long productId,
+		@AuthenticationPrincipal AuthMember member) {
+
+		//상품 삭제 및 장바구니 정리
+		adminProductService.deleteProduct(productId, member.getMemberId());
+
+		return ResponseEntity.noContent().build();
 	}
 }
