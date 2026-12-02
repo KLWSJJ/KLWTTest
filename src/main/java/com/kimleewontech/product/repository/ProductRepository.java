@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.kimleewontech.product.dto.response.ProductCustomerPageResponse;
 import com.kimleewontech.product.entity.Product;
+import com.kimleewontech.product.enums.ProductStatus;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
 
@@ -74,4 +75,16 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 			  AND (:keyword IS NULL OR p.name LIKE CONCAT('%', :keyword, '%') ESCAPE '\\')
 		""")
 	Page<ProductCustomerPageResponse> searchProducts(Pageable pageable, @Param("keyword") String keyword);
+
+	// 관리자 상품 목록 조회
+	@Query("SELECT p FROM Product p WHERE p.deletedAt IS NULL "
+		+ "AND (:keyword IS NULL OR p.name LIKE CONCAT('%', :keyword, '%') ESCAPE '\\') "
+		+ "AND (:stockLte IS NULL OR p.stock <= :stockLte) "
+		+ "AND (:status IS NULL OR p.status = :status)")
+	Page<Product> searchAdminProducts(
+		Pageable pageable,
+		@Param("keyword") String keyword,
+		@Param("stockLte") Integer stockLte,
+		@Param("status") ProductStatus status
+	);
 }
