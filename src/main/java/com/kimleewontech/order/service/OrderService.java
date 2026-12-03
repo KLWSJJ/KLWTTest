@@ -183,7 +183,7 @@ public class OrderService {
 		orderItemRepository.saveAll(orderItems);
 
 		// 결제 생성 (READY) → PortOne 결제창에 넘길 결제 ID
-		String portonePaymentId = paymentService.createPayment(order, totalAmount);
+		String portonePaymentId = paymentService.createPayment(order);
 
 		// 엔티티 -> dto
 		return OrderCreateResponse.from(order, portonePaymentId);

@@ -22,8 +22,8 @@ public class PaymentService {
 
 	// 주문 생성 때 OrderService가 호출 → 응답에 넣을 portonePaymentId 반환
 	@Transactional
-	public String createPayment(Order order, Long amount) {
-		Payment payment = paymentRepository.save(Payment.create(order, amount));
+	public String createPayment(Order order) {
+		Payment payment = paymentRepository.save(Payment.create(order));
 		return payment.getPortonePaymentId();
 	}
 
