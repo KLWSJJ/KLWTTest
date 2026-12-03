@@ -52,7 +52,8 @@ public enum ErrorCode {
 	NOT_REFUNDABLE(HttpStatus.CONFLICT, "PAYMENT_004", "환불할 수 없는 주문입니다."),
 	PAYMENT_CANCEL_FAILED(HttpStatus.BAD_GATEWAY, "PAYMENT_005", "결제 취소에 실패했습니다. 잠시 후 다시 시도해 주세요."),
 	PAYMENT_STATUS_NOT_UPDATABLE(HttpStatus.CONFLICT, "PAYMENT_006", "변경할 수 없는 결제 상태입니다."),
-	
+	PAYMENT_GATEWAY_ERROR(HttpStatus.BAD_GATEWAY, "PAYMENT_007", "결제 서버와 통신에 실패했습니다. 잠시 후 다시 시도해 주세요."),
+
 	// 관리자
 	ALREADY_ADMIN(HttpStatus.CONFLICT, "ADMIN_001", "이미 관리자인 회원입니다."),
 	ADMIN_NOT_FOUND(HttpStatus.NOT_FOUND, "ADMIN_002", "관리자가 아니거나 이미 해제된 회원입니다."),
