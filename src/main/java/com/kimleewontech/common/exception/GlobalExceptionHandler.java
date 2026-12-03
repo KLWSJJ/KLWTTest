@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.kimleewontech.common.response.ApiResponse;
@@ -131,6 +132,16 @@ public class GlobalExceptionHandler {
 	) {
 		printWarnLog(request, e.getMessage());
 		return buildResponseEntity(ErrorCode.ACCESS_DENIED);
+	}
+
+	// 업로드 파일 크기 초가 10mb
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ApiResponse<Void>> handleMaxUploadSizeExceededException(
+		HttpServletRequest request,
+		MaxUploadSizeExceededException e
+	) {
+		printWarnLog(request, e.getMessage());
+		return buildResponseEntity(ErrorCode.IMAGE_TOO_LARGE);
 	}
 
 	// Default 예외 처리
