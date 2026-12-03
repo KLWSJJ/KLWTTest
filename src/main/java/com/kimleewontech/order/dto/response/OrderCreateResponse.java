@@ -19,12 +19,15 @@ public class OrderCreateResponse {
 
 	private OrderStatus status;
 
-	public static OrderCreateResponse from(Order order) {
+	private String portonePaymentId;
+
+	public static OrderCreateResponse from(Order order, String portonePaymentId) {
 		return new OrderCreateResponse(
 			order.getId(),
 			order.getOrderNumber(),
 			order.getTotalAmount(),
-			OrderStatus.PENDING_PAYMENT
+			OrderStatus.PENDING_PAYMENT,
+			portonePaymentId
 		);
 	}
 }

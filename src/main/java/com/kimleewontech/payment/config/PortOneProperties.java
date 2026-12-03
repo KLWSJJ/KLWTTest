@@ -10,4 +10,5 @@ import lombok.RequiredArgsConstructor;
 @ConfigurationProperties(prefix = "portone")
 public class PortOneProperties {
 	private final String apiSecret;
+	private final String storeId;
 }
