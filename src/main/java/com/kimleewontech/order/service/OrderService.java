@@ -86,7 +86,6 @@ public class OrderService {
 	private final CartService cartService;
 	private final PaymentService paymentService;
 	private final EntityManager entityManager;
-	private final PaymentService paymentService;
 
 	/**
 	 * 장바구니 항목으로 주문을 생성한다. (결제대기 상태)
@@ -361,6 +360,9 @@ public class OrderService {
 		for (OrderItem orderItem : orderItems) {
 			productService.restoreStock(orderItem.getProduct().getId(), orderItem.getQuantity());
 		}
+
+		// 결제 취소 (READY -> CANCELLED)
+		paymentService.cancelPayment(orderId);
 
 		// 변경된 값으로 다시 조회해서 응답
 		return OrderCancelResponse.from(findMyOrder(orderId, memberId));

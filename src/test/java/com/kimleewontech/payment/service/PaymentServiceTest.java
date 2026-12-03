@@ -106,7 +106,7 @@ class PaymentServiceTest {
 	@DisplayName("결제 전 취소: READY 결제를 CANCELLED로 변경")
 	void cancelPayment() {
 		// given
-		Payment payment = Payment.create(mock(Order.class), 10000L);
+		Payment payment = Payment.create(mock(Order.class));
 		given(paymentRepository.findByOrderId(1L)).willReturn(Optional.of(payment));
 
 		// when
@@ -130,7 +130,7 @@ class PaymentServiceTest {
 	@DisplayName("결제 전 취소: READY가 아니면(FAILED) 상태 그대로")
 	void cancelPayment_notReady() {
 		// given
-		Payment payment = Payment.create(mock(Order.class), 10000L);
+		Payment payment = Payment.create(mock(Order.class));
 		payment.markFailed();
 		given(paymentRepository.findByOrderId(1L)).willReturn(Optional.of(payment));
 
