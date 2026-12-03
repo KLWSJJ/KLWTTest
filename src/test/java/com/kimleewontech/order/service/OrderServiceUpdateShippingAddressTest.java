@@ -1,14 +1,17 @@
 package com.kimleewontech.order.service;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.BDDMockito.*;
 
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -39,6 +42,9 @@ class OrderServiceUpdateShippingAddressTest {
 	@InjectMocks
 	private OrderService orderService;
 
+	@Captor
+	private ArgumentCaptor<Collection<OrderStatus>> statuses;
+
 	private final AuthMember member = mock(AuthMember.class);
 
 	private Order order(OrderStatus status) {
@@ -53,37 +59,55 @@ class OrderServiceUpdateShippingAddressTest {
 		return request;
 	}
 
-	@ParameterizedTest
-	@EnumSource(value = OrderStatus.class, names = {"PENDING_PAYMENT", "ORDERED", "PREPARING"})
-	void 배송_준비_전_주문은_배송지를_변경할_수_있다(OrderStatus status) {
-		Order order = order(status);
+	@Test
+	void 배송_준비_전_주문은_배송지를_변경할_수_있다() {
+		Order updatedOrder = order(OrderStatus.ORDERED);
+		ReflectionTestUtils.setField(updatedOrder, "shippingAddress", "부산시 해운대구");
 		given(member.getMemberId()).willReturn(MEMBER_ID);
-		given(orderRepository.findByIdAndUserIdForUpdate(ORDER_ID, MEMBER_ID)).willReturn(Optional.of(order));
+		given(orderRepository.updateShippingAddressIfEditable(eq(ORDER_ID), eq(MEMBER_ID), eq("부산시 해운대구"),
+			anyCollection(), any(LocalDateTime.class))).willReturn(1);
+		given(orderRepository.findByIdAndUser_Id(ORDER_ID, MEMBER_ID)).willReturn(Optional.of(updatedOrder));
 
 		OrderUpdateResponse response = orderService.updateShippingAddress(ORDER_ID, addressRequest("부산시 해운대구"), member);
 
 		assertThat(response.getShippingAddress()).isEqualTo("부산시 해운대구");
-		assertThat(order.getShippingAddress()).isEqualTo("부산시 해운대구");
 	}
 
-	@ParameterizedTest
-	@EnumSource(value = OrderStatus.class, names = {"PENDING_PAYMENT", "ORDERED", "PREPARING"},
-		mode = EnumSource.Mode.EXCLUDE)
-	void 배송_준비_이후_주문은_배송지를_변경할_수_없다(OrderStatus status) {
-		Order order = order(status);
+	@Test
+	void 배송지_변경_조건은_결제대기_주문완료_상품준비중이다() {
 		given(member.getMemberId()).willReturn(MEMBER_ID);
-		given(orderRepository.findByIdAndUserIdForUpdate(ORDER_ID, MEMBER_ID)).willReturn(Optional.of(order));
+		given(orderRepository.updateShippingAddressIfEditable(eq(ORDER_ID), eq(MEMBER_ID), eq("부산시 해운대구"),
+			anyCollection(), any(LocalDateTime.class))).willReturn(1);
+		given(orderRepository.findByIdAndUser_Id(ORDER_ID, MEMBER_ID))
+			.willReturn(Optional.of(order(OrderStatus.ORDERED)));
+
+		orderService.updateShippingAddress(ORDER_ID, addressRequest("부산시 해운대구"), member);
+
+		then(orderRepository).should().updateShippingAddressIfEditable(eq(ORDER_ID), eq(MEMBER_ID),
+			eq("부산시 해운대구"), statuses.capture(), any(LocalDateTime.class));
+		assertThat(statuses.getValue())
+			.containsExactlyInAnyOrder(OrderStatus.PENDING_PAYMENT, OrderStatus.ORDERED, OrderStatus.PREPARING);
+	}
+
+	@Test
+	void 배송_준비_이후_주문은_배송지를_변경할_수_없다() {
+		given(member.getMemberId()).willReturn(MEMBER_ID);
+		given(orderRepository.updateShippingAddressIfEditable(eq(ORDER_ID), eq(MEMBER_ID), eq("부산시 해운대구"),
+			anyCollection(), any(LocalDateTime.class))).willReturn(0);
+		given(orderRepository.findByIdAndUser_Id(ORDER_ID, MEMBER_ID))
+			.willReturn(Optional.of(order(OrderStatus.SHIPPING)));
 
 		assertThatThrownBy(() -> orderService.updateShippingAddress(ORDER_ID, addressRequest("부산시 해운대구"), member))
 			.isInstanceOf(BusinessException.class)
 			.extracting("errorCode").isEqualTo(ErrorCode.ORDER_ADDRESS_NOT_EDITABLE);
-		assertThat(order.getShippingAddress()).isEqualTo("서울시 강남구");
 	}
 
 	@Test
 	void 없거나_다른_회원의_주문_배송지를_변경하면_404() {
 		given(member.getMemberId()).willReturn(MEMBER_ID);
-		given(orderRepository.findByIdAndUserIdForUpdate(ORDER_ID, MEMBER_ID)).willReturn(Optional.empty());
+		given(orderRepository.updateShippingAddressIfEditable(eq(ORDER_ID), eq(MEMBER_ID), eq("부산시 해운대구"),
+			anyCollection(), any(LocalDateTime.class))).willReturn(0);
+		given(orderRepository.findByIdAndUser_Id(ORDER_ID, MEMBER_ID)).willReturn(Optional.empty());
 
 		assertThatThrownBy(() -> orderService.updateShippingAddress(ORDER_ID, addressRequest("부산시 해운대구"), member))
 			.isInstanceOf(BusinessException.class)

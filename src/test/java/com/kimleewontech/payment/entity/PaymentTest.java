@@ -16,7 +16,7 @@ import com.kimleewontech.payment.enums.PaymentStatus;
 class PaymentTest {
 
 	private Payment createReadyPayment() {
-		return Payment.create(mock(Order.class), 10000L);
+		return Payment.create(mock(Order.class));
 	}
 
 	@Test
@@ -24,9 +24,10 @@ class PaymentTest {
 	void create() {
 		// given
 		Order order = mock(Order.class);
+		when(order.getTotalAmount()).thenReturn(10000L);
 
 		// when
-		Payment payment = Payment.create(order, 10000L);
+		Payment payment = Payment.create(order);
 
 		// then
 		assertThat(payment.getStatus()).isEqualTo(PaymentStatus.READY);
@@ -41,8 +42,8 @@ class PaymentTest {
 		Order order = mock(Order.class);
 
 		// when
-		Payment first = Payment.create(order, 10000L);
-		Payment second = Payment.create(order, 10000L);
+		Payment first = Payment.create(order);
+		Payment second = Payment.create(order);
 
 		// then
 		assertThat(first.getPortonePaymentId()).isNotEqualTo(second.getPortonePaymentId());
