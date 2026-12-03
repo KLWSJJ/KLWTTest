@@ -6,10 +6,10 @@ VALUES ('슈퍼관리자', 'admin@admin.com', '$2a$10$vqmtVZJ77Y9atzOVCEGTEuOLwQ
 INSERT IGNORE INTO admins (user_id, admin_level, appointed_at, created_at, created_by, updated_at, updated_by)
 VALUES ((SELECT id FROM users WHERE email = 'admin@admin.com'), 'SUPER', NOW(), NOW(), 0, NOW(), 0);
 
--- 상품 데이터 (id 고정 → 재시작해도 중복 안 됨)
+-- 상품 데이터 (id 고정 → 재시작 시 중복 없이 image_url만 갱신)
 SET @admin_id = (SELECT a.id FROM admins a JOIN users u ON a.user_id = u.id WHERE u.email = 'admin@admin.com');
 
-INSERT IGNORE INTO products (id, admin_id, name, price, stock, status, description, image_url, created_at, updated_at)
+INSERT INTO products (id, admin_id, name, price, stock, status, description, image_url, created_at, updated_at)
 VALUES (1,  @admin_id, '게이밍 노트북 15인치', 1000, 15, 'ON_SALE', 'RTX 그래픽과 165Hz 디스플레이를 갖춘 고성능 게이밍 노트북.', 'https://images.kimleewontech.click/products/laptop-gaming.png', NOW(), NOW()),
        (2,  @admin_id, '울트라북 13인치', 2000, 30, 'ON_SALE', '1kg 초경량 바디에 18시간 배터리로 이동이 잦은 분께 추천.', 'https://images.kimleewontech.click/products/laptop-ultra.png', NOW(), NOW()),
        (3,  @admin_id, '27인치 QHD 모니터', 3000, 40, 'ON_SALE', 'IPS 패널과 144Hz 주사율로 작업과 게임 모두 쾌적한 모니터.', 'https://images.kimleewontech.click/products/monitor-27.png', NOW(), NOW()),
@@ -40,4 +40,8 @@ VALUES (1,  @admin_id, '게이밍 노트북 15인치', 1000, 15, 'ON_SALE', 'RTX
        (28, @admin_id, '27인치 4K 모니터', 2000, 0, 'SOLDOUT', '4K UHD 해상도와 IPS 패널을 탑재해 선명한 색상과 디테일을 제공하는 모니터.', 'https://images.kimleewontech.click/products/monitor-4k.png', NOW(), NOW()),
        (29, @admin_id, '게이밍 헤드셋 스탠드', 3000, 40, 'ON_SALE', '책상 위 헤드셋을 깔끔하게 보관할 수 있는 RGB 조명 지원 스탠드.', 'https://images.kimleewontech.click/products/headset-stand.png', NOW(), NOW()),
        (30, @admin_id, 'PCIe 4.0 NVMe SSD 2TB', 2000, 8, 'ON_SALE', '최대 7400MB/s 읽기 속도를 지원하는 고성능 내부 저장장치.', 'https://images.kimleewontech.click/products/ssd-2tb.png', NOW(), NOW()),
-       (31, @admin_id, '웹캠 조명 키트', 3000, 0, 'SOLDOUT', '밝기와 색온도 조절이 가능한 LED 조명으로 화상회의와 방송 환경을 개선하는 키트.', 'https://images.kimleewontech.click/products/webcam-light.png', NOW(), NOW());
+       (31, @admin_id, '웹캠 조명 키트', 3000, 0, 'SOLDOUT', '밝기와 색온도 조절이 가능한 LED 조명으로 화상회의와 방송 환경을 개선하는 키트.', 'https://images.kimleewontech.click/products/webcam-light.png', NOW(), NOW())
+AS new
+ON DUPLICATE KEY UPDATE
+    image_url  = new.image_url,
+    updated_at = NOW();
