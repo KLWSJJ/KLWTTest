@@ -78,6 +78,18 @@ class PortOneClientTest {
 	}
 
 	@Test
+	@DisplayName("결제 조회: PortOne 오류면 PAYMENT_GATEWAY_ERROR")
+	void getPayment_fail() {
+		// given
+		server.expect(requestTo(BASE_URL + "/payments/" + PAYMENT_ID)).andRespond(withServerError());
+
+		// when & then
+		assertThatThrownBy(() -> portOneClient.getPayment(PAYMENT_ID)).isInstanceOf(BusinessException.class)
+			.extracting("errorCode")
+			.isEqualTo(ErrorCode.PAYMENT_GATEWAY_ERROR);
+	}
+
+	@Test
 	@DisplayName("결제 취소 성공: 취소 사유를 담아 POST 요청")
 	void cancelPayment() {
 		// given

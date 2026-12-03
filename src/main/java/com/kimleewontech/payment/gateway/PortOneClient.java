@@ -37,6 +37,9 @@ public class PortOneClient implements PaymentGateway {
 				.body(PortOnePaymentResponse.class);
 		} catch (HttpClientErrorException.NotFound e) {
 			throw new BusinessException(ErrorCode.PAYMENT_NOT_FOUND);
+		} catch (RestClientException e) {
+			log.warn("PortOne 결제 조회 실패: portonePaymentId={}", portonePaymentId, e);
+			throw new BusinessException(ErrorCode.PAYMENT_GATEWAY_ERROR);
 		}
 
 		return PaymentGatewayInfo.of(
