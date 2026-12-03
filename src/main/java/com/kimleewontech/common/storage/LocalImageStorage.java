@@ -13,11 +13,11 @@ import lombok.extern.slf4j.Slf4j;
  */
 @Slf4j
 @Component
-@Profile("prod")
+@Profile("!prod")
 public class LocalImageStorage implements ImageStorage {
 
 	// CloudFront로 공개된 시드 이미지 (로컬 브라우저에서도 보임)
-	private static final String PLACEHOLDER_URL = "https://images.kimleewontech.click/products/laptop-gaming.png";
+	private static final String PLACEHOLDER_URL = "https://images.kimleewontech.click/products/testS3.png";
 
 	@Override
 	public String upload(MultipartFile file) {

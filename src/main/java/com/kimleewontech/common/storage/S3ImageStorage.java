@@ -28,7 +28,7 @@ import software.amazon.awssdk.core.exception.SdkException;
  */
 @Slf4j
 @Component
-@Profile("!prod")
+@Profile("prod")
 public class S3ImageStorage implements ImageStorage {
 
 	private static final String UPLOAD_PREFIX = "products/uploads/";
