@@ -3,7 +3,6 @@ package com.kimleewontech.payment.service;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.BDDMockito.*;
-import static org.mockito.Mockito.*;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -100,5 +99,46 @@ class PaymentServiceTest {
 			.isInstanceOf(BusinessException.class)
 			.extracting("errorCode")
 			.isEqualTo(ErrorCode.PAYMENT_NOT_FOUND);
+	}
+
+	// 주문 만료 -> 결제 상태 변경 (READY -> CANCELLED)
+	@Test
+	@DisplayName("결제 전 취소: READY 결제를 CANCELLED로 변경")
+	void cancelPayment() {
+		// given
+		Payment payment = Payment.create(mock(Order.class), 10000L);
+		given(paymentRepository.findByOrderId(1L)).willReturn(Optional.of(payment));
+
+		// when
+		paymentService.cancelPayment(1L);
+
+		// then
+		assertThat(payment.getStatus()).isEqualTo(PaymentStatus.CANCELLED);
+	}
+
+	@Test
+	@DisplayName("결제 전 취소: 결제 정보가 없으면 PAYMENT_NOT_FOUND")
+	void cancelPayment_noPayment() {
+		given(paymentRepository.findByOrderId(1L)).willReturn(Optional.empty());
+
+		assertThatThrownBy(() -> paymentService.cancelPayment(1L))
+			.isInstanceOf(BusinessException.class)
+			.extracting("errorCode")
+			.isEqualTo(ErrorCode.PAYMENT_NOT_FOUND);
+	}
+
+	@Test
+	@DisplayName("결제 전 취소: READY가 아니면(FAILED) 상태 그대로")
+	void cancelPayment_notReady() {
+		// given
+		Payment payment = Payment.create(mock(Order.class), 10000L);
+		payment.markFailed();
+		given(paymentRepository.findByOrderId(1L)).willReturn(Optional.of(payment));
+
+		// when
+		paymentService.cancelPayment(1L);
+
+		// then
+		assertThat(payment.getStatus()).isEqualTo(PaymentStatus.FAILED);
 	}
 }
