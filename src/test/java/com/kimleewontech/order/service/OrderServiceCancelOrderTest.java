@@ -24,6 +24,7 @@ import com.kimleewontech.order.entity.OrderItem;
 import com.kimleewontech.order.enums.OrderStatus;
 import com.kimleewontech.order.repository.OrderItemRepository;
 import com.kimleewontech.order.repository.OrderRepository;
+import com.kimleewontech.payment.service.PaymentService;
 import com.kimleewontech.product.entity.Product;
 import com.kimleewontech.product.service.ProductService;
 import com.kimleewontech.user.entity.User;
@@ -45,6 +46,9 @@ class OrderServiceCancelOrderTest {
 
 	@InjectMocks
 	private OrderService orderService;
+
+	@Mock
+	private PaymentService paymentService;
 
 	private final AuthMember member = mock(AuthMember.class);
 
