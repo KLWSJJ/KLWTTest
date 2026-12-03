@@ -117,14 +117,13 @@ class PaymentServiceTest {
 	}
 
 	@Test
-	@DisplayName("결제 전 취소: 결제 정보가 없으면 PAYMENT_NOT_FOUND")
+	@DisplayName("결제 전 취소: 결제 정보가 없으면 예외 없이 넘어감")
 	void cancelPayment_noPayment() {
+		// given
 		given(paymentRepository.findByOrderId(1L)).willReturn(Optional.empty());
 
-		assertThatThrownBy(() -> paymentService.cancelPayment(1L))
-			.isInstanceOf(BusinessException.class)
-			.extracting("errorCode")
-			.isEqualTo(ErrorCode.PAYMENT_NOT_FOUND);
+		// when & then
+		assertThatCode(() -> paymentService.cancelPayment(1L)).doesNotThrowAnyException();
 	}
 
 	@Test

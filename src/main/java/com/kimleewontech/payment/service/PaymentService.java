@@ -54,13 +54,10 @@ public class PaymentService {
 	// 결제 전 주문 취소 · 30분 만료 (READY -> CANCELLED)
 	@Transactional
 	public void cancelPayment(Long orderId) {
-		// 결제 정보 조회
-		Payment payment = findPaymentByOrderId(orderId);
-
-		// 만로 시, READY -> CANCELLED
-		if (payment.isReady()) {
-			payment.cancel();
-		}
+		// 결제 정보 조회 + 상태 업데이트
+		paymentRepository.findByOrderId(orderId)
+			.filter(Payment::isReady)
+			.ifPresent(Payment::cancel);
 	}
 
 	// 환불 (PAID → REFUNDED)
