@@ -46,7 +46,13 @@ public enum ErrorCode {
 	ORDER_STATUS_NOT_UPDATABLE(HttpStatus.CONFLICT, "ORDER_006", "다음 단계로 변경할 수 없는 주문 상태입니다."),
 
 	//결제
-
+	PAYMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "PAYMENT_001", "결제 정보를 찾을 수 없습니다."),
+	PAYMENT_NOT_PAID(HttpStatus.BAD_REQUEST, "PAYMENT_002", "결제가 완료되지 않았습니다."),
+	AMOUNT_MISMATCH(HttpStatus.BAD_REQUEST, "PAYMENT_003", "결제 금액이 일치하지 않습니다."),
+	NOT_REFUNDABLE(HttpStatus.CONFLICT, "PAYMENT_004", "환불할 수 없는 주문입니다."),
+	PAYMENT_CANCEL_FAILED(HttpStatus.BAD_GATEWAY, "PAYMENT_005", "결제 취소에 실패했습니다. 잠시 후 다시 시도해 주세요."),
+	PAYMENT_STATUS_NOT_UPDATABLE(HttpStatus.CONFLICT, "PAYMENT_006", "변경할 수 없는 결제 상태입니다."),
+	
 	// 관리자
 	ALREADY_ADMIN(HttpStatus.CONFLICT, "ADMIN_001", "이미 관리자인 회원입니다."),
 	ADMIN_NOT_FOUND(HttpStatus.NOT_FOUND, "ADMIN_002", "관리자가 아니거나 이미 해제된 회원입니다."),
