@@ -38,7 +38,7 @@ class PaymentServiceTest {
 		given(paymentRepository.save(any(Payment.class))).willAnswer(invocation -> invocation.getArgument(0));
 
 		// when
-		String portonePaymentId = paymentService.createPayment(order, 10000L);
+		String portonePaymentId = paymentService.createPayment(order);
 
 		// then
 		assertThat(portonePaymentId).startsWith("payment-");
@@ -62,7 +62,7 @@ class PaymentServiceTest {
 	@DisplayName("결제 확인 성공: READY → PAID")
 	void completePayment() {
 		// given
-		Payment payment = Payment.create(mock(Order.class), 10000L);
+		Payment payment = Payment.create(mock(Order.class));
 		String portonePaymentId = payment.getPortonePaymentId();
 		given(paymentRepository.findByPortonePaymentId(portonePaymentId)).willReturn(Optional.of(payment));
 
@@ -77,7 +77,7 @@ class PaymentServiceTest {
 	@DisplayName("환불: 주문 번호로 결제를 찾아 PAID → REFUNDED")
 	void refundPayment() {
 		// given
-		Payment payment = Payment.create(mock(Order.class), 10000L);
+		Payment payment = Payment.create(mock(Order.class));
 		payment.markPaid("CARD", LocalDateTime.now());
 		given(paymentRepository.findByOrderId(1L)).willReturn(Optional.of(payment));
 

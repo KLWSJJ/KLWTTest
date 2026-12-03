@@ -9,7 +9,6 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -17,17 +16,45 @@ import org.springframework.data.repository.query.Param;
 import com.kimleewontech.order.entity.Order;
 import com.kimleewontech.order.enums.OrderStatus;
 
-import jakarta.persistence.LockModeType;
-
 public interface OrderRepository extends JpaRepository<Order, Long> {
 
 	// 본인 주문만 조회 (다른 사람 주문이면 빈 값)
 	Optional<Order> findByIdAndUser_Id(Long orderId, Long userId);
 
-	// 본인 주문을 잠그고 조회 (취소 · 배송지 변경이 스케줄러 만료 · 관리자 상태 변경과 겹쳐 상태를 덮어쓰거나 재고가 두 번 복구되는 것 방지)
-	@Lock(LockModeType.PESSIMISTIC_WRITE)
-	@Query("SELECT o FROM Order o WHERE o.id = :orderId AND o.user.id = :userId")
-	Optional<Order> findByIdAndUserIdForUpdate(@Param("orderId") Long orderId, @Param("userId") Long userId);
+	/**
+	 * 본인 주문이 결제대기일 때만 주문취소(CANCELLED)로 변경한다. (고객 주문 취소)
+	 *
+	 * <ul>
+	 *   <li>스케줄러 만료와 동시에 들어와도 먼저 바꾼 쪽만 성공한다. (재고가 두 번 복구되지 않음)</li>
+	 *   <li>벌크 UPDATE는 JPA Auditing을 거치지 않으므로 updatedAt을 직접 갱신한다.</li>
+	 * </ul>
+	 *
+	 * @return 1이면 취소 성공, 0이면 없거나 남의 주문이거나 결제대기가 아닌 주문
+	 */
+	@Modifying(clearAutomatically = true)
+	@Query("UPDATE Order o SET o.status = com.kimleewontech.order.enums.OrderStatus.CANCELLED, "
+		+ "o.cancelledAt = :now, o.updatedAt = :now "
+		+ "WHERE o.id = :orderId AND o.user.id = :userId "
+		+ "AND o.status = com.kimleewontech.order.enums.OrderStatus.PENDING_PAYMENT")
+	int cancelMyOrderIfPending(@Param("orderId") Long orderId, @Param("userId") Long userId,
+		@Param("now") LocalDateTime now);
+
+	/**
+	 * 본인 주문이 배송지 변경 가능 상태일 때만 배송지를 변경한다.
+	 *
+	 * <ul>
+	 *   <li>관리자 상태 변경과 겹쳐도 상태 조건을 만족할 때만 변경된다.</li>
+	 *   <li>배송지 컬럼만 바꾸므로 다른 컬럼(상태 등)을 덮어쓰지 않는다.</li>
+	 * </ul>
+	 *
+	 * @return 1이면 변경 성공, 0이면 없거나 남의 주문이거나 변경할 수 없는 상태
+	 */
+	@Modifying(clearAutomatically = true)
+	@Query("UPDATE Order o SET o.shippingAddress = :shippingAddress, o.updatedAt = :now "
+		+ "WHERE o.id = :orderId AND o.user.id = :userId AND o.status IN :statuses")
+	int updateShippingAddressIfEditable(@Param("orderId") Long orderId, @Param("userId") Long userId,
+		@Param("shippingAddress") String shippingAddress, @Param("statuses") Collection<OrderStatus> statuses,
+		@Param("now") LocalDateTime now);
 
 	/**
 	 * 본인 주문 목록을 기간 · 상태 · 상품명으로 검색한다. (status, keyword가 null이면 조건 제외)
