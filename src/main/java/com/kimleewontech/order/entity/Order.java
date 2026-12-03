@@ -133,6 +133,15 @@ public class Order extends BaseEntity {
 		this.cancelledAt = LocalDateTime.now();
 	}
 
+	// 주문 상태 변경(주문완료 · 상품준비중 -> 환불완료)
+	public void refund() {
+		if (!isRefundable()) {
+			throw new BusinessException(ErrorCode.NOT_REFUNDABLE);
+		}
+		this.status = OrderStatus.REFUNDED;
+		this.refundedAt = LocalDateTime.now();
+	}
+
 	// 예: 20261129143052-482193650174 (27자)
 	private static String createOrderNumber() {
 		String dateTime = LocalDateTime.now().format(ORDER_NUMBER_DATE_FORMAT);
