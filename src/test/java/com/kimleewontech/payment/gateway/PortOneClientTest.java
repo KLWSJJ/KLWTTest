@@ -16,12 +16,15 @@ import org.springframework.web.client.RestClient;
 
 import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
+import com.kimleewontech.payment.config.PortOneProperties;
 import com.kimleewontech.payment.dto.info.PaymentGatewayInfo;
 
 class PortOneClientTest {
 
 	private static final String BASE_URL = "https://api.portone.io";
 	private static final String PAYMENT_ID = "payment-test";
+	private static final String STORE_ID = "store-test";
+	private static final String GET_URL = BASE_URL + "/payments/" + PAYMENT_ID + "?storeId=" + STORE_ID;
 
 	private MockRestServiceServer server;
 	private PortOneClient portOneClient;
@@ -30,7 +33,7 @@ class PortOneClientTest {
 	void setUp() {
 		RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
 		server = MockRestServiceServer.bindTo(builder).build();
-		portOneClient = new PortOneClient(builder.build());
+		portOneClient = new PortOneClient(builder.build(), new PortOneProperties("secret-test", STORE_ID));
 	}
 
 	@Test
@@ -47,7 +50,7 @@ class PortOneClientTest {
 			  "orderName": "테스트 주문"
 			}
 			""";
-		server.expect(requestTo(BASE_URL + "/payments/" + PAYMENT_ID))
+		server.expect(requestTo(GET_URL))
 			.andExpect(method(HttpMethod.GET))
 			.andRespond(withSuccess(responseBody, MediaType.APPLICATION_JSON));
 
@@ -67,7 +70,7 @@ class PortOneClientTest {
 	@DisplayName("결제 조회: PortOne에 결제가 없으면(404) PAYMENT_NOT_FOUND")
 	void getPayment_notFound() {
 		// given
-		server.expect(requestTo(BASE_URL + "/payments/" + PAYMENT_ID))
+		server.expect(requestTo(GET_URL))
 			.andRespond(withResourceNotFound());
 
 		// when & then
@@ -81,21 +84,23 @@ class PortOneClientTest {
 	@DisplayName("결제 조회: PortOne 오류면 PAYMENT_GATEWAY_ERROR")
 	void getPayment_fail() {
 		// given
-		server.expect(requestTo(BASE_URL + "/payments/" + PAYMENT_ID)).andRespond(withServerError());
+		server.expect(requestTo(GET_URL)).andRespond(withServerError());
 
 		// when & then
-		assertThatThrownBy(() -> portOneClient.getPayment(PAYMENT_ID)).isInstanceOf(BusinessException.class)
+		assertThatThrownBy(() -> portOneClient.getPayment(PAYMENT_ID))
+			.isInstanceOf(BusinessException.class)
 			.extracting("errorCode")
 			.isEqualTo(ErrorCode.PAYMENT_GATEWAY_ERROR);
 	}
 
 	@Test
-	@DisplayName("결제 취소 성공: 취소 사유를 담아 POST 요청")
+	@DisplayName("결제 취소 성공: 취소 사유와 storeId를 담아 POST 요청")
 	void cancelPayment() {
 		// given
 		server.expect(requestTo(BASE_URL + "/payments/" + PAYMENT_ID + "/cancel"))
 			.andExpect(method(HttpMethod.POST))
 			.andExpect(jsonPath("$.reason").value("고객 요청"))
+			.andExpect(jsonPath("$.storeId").value(STORE_ID))
 			.andRespond(withSuccess());
 
 		// when

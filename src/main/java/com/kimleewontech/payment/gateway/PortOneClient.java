@@ -3,7 +3,6 @@ package com.kimleewontech.payment.gateway;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.util.Map;
 
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -12,6 +11,7 @@ import org.springframework.web.client.RestClientException;
 
 import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
+import com.kimleewontech.payment.config.PortOneProperties;
 import com.kimleewontech.payment.dto.info.PaymentGatewayInfo;
 
 import lombok.RequiredArgsConstructor;
@@ -26,13 +26,17 @@ public class PortOneClient implements PaymentGateway {
 	private static final String METHOD_PREFIX = "PaymentMethod";
 
 	private final RestClient portOneRestClient;
+	private final PortOneProperties portOneProperties;
 
 	@Override
 	public PaymentGatewayInfo getPayment(String portonePaymentId) {
 		PortOnePaymentResponse response;
 		try {
 			response = portOneRestClient.get()
-				.uri("/payments/{paymentId}", portonePaymentId)
+				.uri(uriBuilder -> uriBuilder
+					.path("/payments/{paymentId}")
+					.queryParam("storeId", portOneProperties.getStoreId())
+					.build(portonePaymentId))
 				.retrieve()
 				.body(PortOnePaymentResponse.class);
 		} catch (HttpClientErrorException.NotFound e) {
@@ -56,7 +60,7 @@ public class PortOneClient implements PaymentGateway {
 		try {
 			portOneRestClient.post()
 				.uri("/payments/{paymentId}/cancel", portonePaymentId)
-				.body(Map.of("reason", reason))
+				.body(PortOneCancelRequest.of(reason, portOneProperties.getStoreId()))
 				.retrieve()
 				.toBodilessEntity();
 		} catch (RestClientException e) {
