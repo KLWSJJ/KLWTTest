@@ -365,7 +365,7 @@ public class OrderService {
 	}
 
 	// 본인 주문 조회 (없거나 다른 회원의 주문이면 404)
-	private Order findMyOrder(Long orderId, Long memberId) {
+	public Order findMyOrder(Long orderId, Long memberId) {
 		return orderRepository.findByIdAndUser_Id(orderId, memberId)
 			.orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
 	}
