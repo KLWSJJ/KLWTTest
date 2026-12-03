@@ -42,6 +42,7 @@ import com.kimleewontech.order.enums.OrderSort;
 import com.kimleewontech.order.enums.OrderStatus;
 import com.kimleewontech.order.repository.OrderItemRepository;
 import com.kimleewontech.order.repository.OrderRepository;
+import com.kimleewontech.payment.service.PaymentService;
 import com.kimleewontech.product.dto.info.ProductOrderInfo;
 import com.kimleewontech.product.entity.Product;
 import com.kimleewontech.product.service.ProductService;
@@ -79,6 +80,7 @@ public class OrderService {
 	private final ProductService productService;
 	private final UserService userService;
 	private final CartService cartService;
+	private final PaymentService paymentService;
 	private final EntityManager entityManager;
 
 	/**
@@ -202,7 +204,8 @@ public class OrderService {
 			productService.restoreStock(orderItem.getProduct().getId(), orderItem.getQuantity());
 		}
 
-		// TODO (2단계) payments READY → CANCELLED
+		// 결제 취소 (READY -> CANCELLED)
+		paymentService.cancelPayment(orderId);
 	}
 
 	/**

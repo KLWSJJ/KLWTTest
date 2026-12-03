@@ -51,10 +51,16 @@ public class PaymentService {
 		findPayment(portonePaymentId).markFailed();
 	}
 
-	// 결제 전 주문 취소 · 30분 만료 (READY → CANCELLED)
+	// 결제 전 주문 취소 · 30분 만료 (READY -> CANCELLED)
 	@Transactional
 	public void cancelPayment(Long orderId) {
-		findPaymentByOrderId(orderId).cancel();
+		// 결제 정보 조회
+		Payment payment = findPaymentByOrderId(orderId);
+
+		// 만로 시, READY -> CANCELLED
+		if (payment.isReady()) {
+			payment.cancel();
+		}
 	}
 
 	// 환불 (PAID → REFUNDED)
