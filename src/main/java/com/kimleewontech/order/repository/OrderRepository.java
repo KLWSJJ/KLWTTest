@@ -89,6 +89,27 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 	List<Long> findExpiredPendingOrderIds(@Param("expiredBefore") LocalDateTime expiredBefore);
 
 	/**
+	 * 결제대기일 때만 주문완료(ORDERED)로 변경하고 결제 시각을 기록한다. (결제 확인 · 웹훅)
+	 *
+	 * <ul>
+	 *   <li>결제 확인과 웹훅이 동시에 들어와도 먼저 바꾼 쪽만 성공한다.</li>
+	 *   <li>스케줄러 만료(EXPIRED)와 겹쳐도 먼저 바꾼 쪽만 성공한다.</li>
+	 * </ul>
+	 *
+	 * @param orderId 주문완료 처리할 주문 ID
+	 * @param paidAt  PortOne이 알려 준 결제 시각
+	 * @param now     변경 시각 (updatedAt에 기록)
+	 * @return 1이면 주문완료로 변경 성공, 0이면 이미 처리됐거나 결제대기가 아닌 주문
+	 */
+	@Modifying(clearAutomatically = true)
+	@Query("UPDATE Order o SET o.status = com.kimleewontech.order.enums.OrderStatus.ORDERED, "
+		+ "o.paidAt = :paidAt, o.updatedAt = :now "
+		+ "WHERE o.id = :orderId "
+		+ "AND o.status = com.kimleewontech.order.enums.OrderStatus.PENDING_PAYMENT")
+	int completeIfPending(@Param("orderId") Long orderId, @Param("paidAt") LocalDateTime paidAt,
+		@Param("now") LocalDateTime now);
+
+	/**
 	 * 결제대기일 때만 결제기한 만료(EXPIRED)로 변경한다. (이름의 cancel은 메서드 네이밍 규칙을 따른 것)
 	 *
 	 * <ul>
@@ -204,7 +225,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
 		Long getTotalPaidAmount();
 	}
-	
+
 	// 기간 합계 쿼리의 결과 (기간 전체를 더한 값, 항상 1행)
 	interface SalesTotal {
 		Long getTotalAmount();
