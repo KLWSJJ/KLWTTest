@@ -84,8 +84,8 @@ public class OrderService {
 	private final ProductService productService;
 	private final UserService userService;
 	private final CartService cartService;
-	private final EntityManager entityManager;
 	private final PaymentService paymentService;
+	private final EntityManager entityManager;
 
 	/**
 	 * 장바구니 항목으로 주문을 생성한다. (결제대기 상태)
@@ -211,7 +211,8 @@ public class OrderService {
 			productService.restoreStock(orderItem.getProduct().getId(), orderItem.getQuantity());
 		}
 
-		// TODO (2단계) payments READY → CANCELLED
+		// 결제 취소 (READY -> CANCELLED)
+		paymentService.cancelPayment(orderId);
 	}
 
 	/**
@@ -359,6 +360,9 @@ public class OrderService {
 		for (OrderItem orderItem : orderItems) {
 			productService.restoreStock(orderItem.getProduct().getId(), orderItem.getQuantity());
 		}
+
+		// 결제 취소 (READY -> CANCELLED)
+		paymentService.cancelPayment(orderId);
 
 		// 변경된 값으로 다시 조회해서 응답
 		return OrderCancelResponse.from(findMyOrder(orderId, memberId));
@@ -532,5 +536,17 @@ public class OrderService {
 			daily.add(OrderDailySalesInfo.of(entry.getKey(), values[0], values[1], values[2]));
 		}
 		return daily;
+	}
+
+	/**
+	 * 결제대기 주문을 주문완료로 변경한다. (결제 확인 · 웹훅에서 호출)
+	 *
+	 * @param orderId 주문완료 처리할 주문 ID
+	 * @param paidAt  PortOne이 알려 준 결제 시각
+	 * @return 1이면 변경 성공, 0이면 이미 처리됐거나 결제대기가 아닌 주문
+	 */
+	@Transactional
+	public int completeOrderIfPending(Long orderId, LocalDateTime paidAt) {
+		return orderRepository.completeIfPending(orderId, paidAt, LocalDateTime.now());
 	}
 }
