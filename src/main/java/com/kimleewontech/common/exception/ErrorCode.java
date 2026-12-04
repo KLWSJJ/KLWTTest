@@ -64,6 +64,11 @@ public enum ErrorCode {
 	ORDER_IN_PROGRESS(HttpStatus.CONFLICT, "ADMIN_005", "진행 중인 주문이 있는 회원입니다."),
 	DASHBOARD_PERIOD_INVALID(HttpStatus.BAD_REQUEST, "ADMIN_006",
 		"조회 기간이 올바르지 않습니다. (시작일은 종료일보다 늦을 수 없고, 최대 1년까지 조회할 수 있습니다)"),
+
+	// 이미지
+	IMAGE_UPLOAD_FAILED(HttpStatus.BAD_GATEWAY, "IMAGE_001", "이미지 업로드에 실패했습니다. 잠시 후 다시 시도해 주세요."),
+	IMAGE_TOO_LARGE(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_002", "이미지는 10MB 이하만 업로드할 수 있습니다."),
+
 	;
 
 	private final HttpStatus status;

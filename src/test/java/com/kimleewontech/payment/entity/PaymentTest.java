@@ -133,4 +133,17 @@ class PaymentTest {
 			.extracting("errorCode")
 			.isEqualTo(ErrorCode.PAYMENT_STATUS_NOT_UPDATABLE);
 	}
+	
+	@Test
+	@DisplayName("결제 생성: portonePaymentId는 40자 이하 (KG이니시스 주문번호 제한)")
+	void create_idLength() {
+		// given
+		Order order = mock(Order.class);
+
+		// when
+		Payment payment = Payment.create(order);
+
+		// then
+		assertThat(payment.getPortonePaymentId()).hasSizeLessThanOrEqualTo(40);
+	}
 }

@@ -67,10 +67,11 @@ public class Payment extends BaseEntity {
 	}
 
 	// 주문 생성 때 호출: 결제 번호를 만들고 READY로 저장
+	// KG이니시스 주문번호(oid)는 최대 40자 → "payment-"(8자) + 하이픈 뺀 UUID(32자) = 40자
 	public static Payment create(Order order) {
 		return Payment.builder()
 			.order(order)
-			.portonePaymentId(PORTONE_PAYMENT_ID_PREFIX + UUID.randomUUID())
+			.portonePaymentId(PORTONE_PAYMENT_ID_PREFIX + UUID.randomUUID().toString().replace("-", ""))
 			.amount(order.getTotalAmount())
 			.status(PaymentStatus.READY)
 			.build();

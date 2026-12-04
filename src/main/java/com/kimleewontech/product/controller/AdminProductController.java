@@ -1,6 +1,7 @@
 package com.kimleewontech.product.controller;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -52,10 +53,10 @@ public class AdminProductController {
 	}
 
 	// 기능 : 관리자 상품 정보 수정
-	@PatchMapping("/{productId}")
+	@PatchMapping(value = "/{productId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	public ResponseEntity<ApiResponse<ProductUpdateResponse>> updateProduct(
 		@PathVariable Long productId,
-		@Valid @RequestBody ProductUpdateRequest request) {
+		@Valid @ModelAttribute ProductUpdateRequest request) {
 		// 상품 정보 수정 서비스 호출
 		ProductUpdateResponse response = adminProductService.updateProduct(productId, request);
 
@@ -64,10 +65,10 @@ public class AdminProductController {
 	}
 
 	// 기능 : 관리자 상품 등록
-	@PostMapping
+	@PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
 	public ResponseEntity<ApiResponse<ProductCreateResponse>> createProduct(
 		@AuthenticationPrincipal AuthMember authMember,
-		@Valid @RequestBody ProductCreateRequest request) {
+		@Valid @ModelAttribute ProductCreateRequest request) {
 		// 상품 등록 서비스 호출
 		ProductCreateResponse response = adminProductService.createProduct(authMember.getMemberId(), request);
 

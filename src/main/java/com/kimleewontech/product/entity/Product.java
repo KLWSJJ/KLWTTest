@@ -135,7 +135,7 @@ public class Product extends BaseEntity {
 	}
 
 	// 기능 : 관리자 상품 정보 수정
-	public void updateProduct(String name, Long price, String description, String imageUrl) {
+	public void updateProduct(String name, Long price, String description) {
 
 		// 상품명이 전달된 경우에만 변경
 		if (name != null) {
@@ -155,11 +155,6 @@ public class Product extends BaseEntity {
 		if (description != null) {
 			this.description = description;
 		}
-
-		// 이미지 URL이 전달된 경우에만 변경
-		if (imageUrl != null) {
-			this.imageUrl = imageUrl;
-		}
 	}
 
 	// 기능 : 관리자 상품 상태 변경
@@ -172,5 +167,10 @@ public class Product extends BaseEntity {
 			// 그 외에는 요청받은 상품 상태로 변경
 			this.status = status;
 		}
+	}
+
+	// 기능 : 관리자 상품 이미지 변경
+	public void updateImageUrl(String imageUrl) {
+		this.imageUrl = imageUrl;
 	}
 }
