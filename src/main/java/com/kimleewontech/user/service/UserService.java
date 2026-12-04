@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.common.util.EscapeUtil;
+import com.kimleewontech.user.dto.info.UserOrderDetailedInfo;
 import com.kimleewontech.user.dto.request.UserUpdateRequest;
 import com.kimleewontech.user.dto.response.UserFindResponse;
 import com.kimleewontech.user.dto.response.UserUpdateResponse;
@@ -64,4 +65,10 @@ public class UserService {
 		user.softDelete(deletedBy);
 	}
 
+	// 관리자 주문 상세에서 사용
+	public UserOrderDetailedInfo findOrderDetailedInfo(Long userId) {
+		User user = findUser(userId);
+
+		return UserOrderDetailedInfo.from(user);
+	}
 }

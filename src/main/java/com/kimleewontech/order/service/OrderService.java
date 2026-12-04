@@ -22,6 +22,7 @@ import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.common.response.PageResponse;
 import com.kimleewontech.common.security.auth.AuthMember;
 import com.kimleewontech.common.util.EscapeUtil;
+import com.kimleewontech.order.dto.info.OrderAdminDetailedInfo;
 import com.kimleewontech.order.dto.info.OrderAdminInfo;
 import com.kimleewontech.order.dto.info.OrderDailySalesInfo;
 import com.kimleewontech.order.dto.info.OrderSalesInfo;
@@ -548,5 +549,15 @@ public class OrderService {
 	@Transactional
 	public int completeOrderIfPending(Long orderId, LocalDateTime paidAt) {
 		return orderRepository.completeIfPending(orderId, paidAt, LocalDateTime.now());
+	}
+
+	// 관리자 주문 상세에서 사용
+	public OrderAdminDetailedInfo findAdminOrderDetail(Long orderId) {
+		Order order = orderRepository.findById(orderId)
+			.orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+		List<OrderItem> orderItems = orderItemRepository.findAllByOrder_IdOrderByProduct_IdAsc(orderId);
+
+		return OrderAdminDetailedInfo.from(order, orderItems);
 	}
 }
