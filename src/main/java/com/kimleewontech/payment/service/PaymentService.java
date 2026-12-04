@@ -22,8 +22,8 @@ public class PaymentService {
 
 	// 주문 생성 때 OrderService가 호출 → 응답에 넣을 portonePaymentId 반환
 	@Transactional
-	public String createPayment(Order order, Long amount) {
-		Payment payment = paymentRepository.save(Payment.create(order, amount));
+	public String createPayment(Order order) {
+		Payment payment = paymentRepository.save(Payment.create(order));
 		return payment.getPortonePaymentId();
 	}
 
@@ -51,10 +51,13 @@ public class PaymentService {
 		findPayment(portonePaymentId).markFailed();
 	}
 
-	// 결제 전 주문 취소 · 30분 만료 (READY → CANCELLED)
+	// 결제 전 주문 취소 · 30분 만료 (READY -> CANCELLED)
 	@Transactional
 	public void cancelPayment(Long orderId) {
-		findPaymentByOrderId(orderId).cancel();
+		// 결제 정보 조회 + 상태 업데이트
+		paymentRepository.findByOrderId(orderId)
+			.filter(Payment::isReady)
+			.ifPresent(Payment::cancel);
 	}
 
 	// 환불 (PAID → REFUNDED)

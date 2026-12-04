@@ -67,11 +67,11 @@ public class Payment extends BaseEntity {
 	}
 
 	// 주문 생성 때 호출: 결제 번호를 만들고 READY로 저장
-	public static Payment create(Order order, Long amount) {
+	public static Payment create(Order order) {
 		return Payment.builder()
 			.order(order)
 			.portonePaymentId(PORTONE_PAYMENT_ID_PREFIX + UUID.randomUUID())
-			.amount(amount)
+			.amount(order.getTotalAmount())
 			.status(PaymentStatus.READY)
 			.build();
 	}

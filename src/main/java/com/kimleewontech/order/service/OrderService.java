@@ -42,6 +42,7 @@ import com.kimleewontech.order.enums.OrderSort;
 import com.kimleewontech.order.enums.OrderStatus;
 import com.kimleewontech.order.repository.OrderItemRepository;
 import com.kimleewontech.order.repository.OrderRepository;
+import com.kimleewontech.payment.service.PaymentService;
 import com.kimleewontech.product.dto.info.ProductOrderInfo;
 import com.kimleewontech.product.entity.Product;
 import com.kimleewontech.product.service.ProductService;
@@ -74,11 +75,16 @@ public class OrderService {
 		OrderStatus.PENDING_PAYMENT, OrderStatus.ORDERED, OrderStatus.PREPARING,
 		OrderStatus.READY_TO_SHIP, OrderStatus.SHIPPING);
 
+	// 배송지 변경 가능 상태 (Order.isAddressEditable()과 같은 기준)
+	private static final List<OrderStatus> ADDRESS_EDITABLE_STATUSES = List.of(
+		OrderStatus.PENDING_PAYMENT, OrderStatus.ORDERED, OrderStatus.PREPARING);
+
 	private final OrderRepository orderRepository;
 	private final OrderItemRepository orderItemRepository;
 	private final ProductService productService;
 	private final UserService userService;
 	private final CartService cartService;
+	private final PaymentService paymentService;
 	private final EntityManager entityManager;
 
 	/**
@@ -176,8 +182,11 @@ public class OrderService {
 		// 주문 항목 저장
 		orderItemRepository.saveAll(orderItems);
 
+		// 결제 생성 (READY) → PortOne 결제창에 넘길 결제 ID
+		String portonePaymentId = paymentService.createPayment(order);
+
 		// 엔티티 -> dto
-		return OrderCreateResponse.from(order);
+		return OrderCreateResponse.from(order, portonePaymentId);
 	}
 
 	/**
@@ -202,7 +211,8 @@ public class OrderService {
 			productService.restoreStock(orderItem.getProduct().getId(), orderItem.getQuantity());
 		}
 
-		// TODO (2단계) payments READY → CANCELLED
+		// 결제 취소 (READY -> CANCELLED)
+		paymentService.cancelPayment(orderId);
 	}
 
 	/**
@@ -298,33 +308,70 @@ public class OrderService {
 			order -> OrderSummaryResponse.from(order, orderItemMap.getOrDefault(order.getId(), List.of())));
 	}
 
+	/**
+	 * 로그인한 회원의 주문 배송지를 변경한다. (결제대기 · 주문완료 · 상품준비중일 때만)
+	 *
+	 * <p>조회 후 수정하지 않고 조건부 UPDATE 한 번으로 바꾼다.
+	 * 관리자 상태 변경과 겹쳐도 변경 가능한 상태일 때만 반영되고, 다른 컬럼을 덮어쓰지 않는다.
+	 *
+	 * @throws BusinessException ORDER_NOT_FOUND 없거나 다른 회원의 주문
+	 * @throws BusinessException ORDER_ADDRESS_NOT_EDITABLE 배송 준비가 시작된 주문
+	 */
 	@Transactional
 	public OrderUpdateResponse updateShippingAddress(Long orderId, OrderUpdateRequest request, AuthMember member) {
+		Long memberId = member.getMemberId();
 
-		// 잠그고 조회: 취소 · 관리자 상태 변경과 겹쳐 상태를 덮어쓰지 않도록
-		Order order = orderRepository.findByIdAndUserIdForUpdate(orderId, member.getMemberId())
-			.orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+		int updatedRows = orderRepository.updateShippingAddressIfEditable(
+			orderId, memberId, request.getShippingAddress(), ADDRESS_EDITABLE_STATUSES, LocalDateTime.now());
 
-		order.updateShippingAddress(request.getShippingAddress()); // 더티 체킹으로 반영
+		// 0건: 없거나 남의 주문이면 404, 내 주문인데 변경할 수 없는 상태면 409
+		if (updatedRows == 0) {
+			findMyOrder(orderId, memberId);
+			throw new BusinessException(ErrorCode.ORDER_ADDRESS_NOT_EDITABLE);
+		}
 
-		return OrderUpdateResponse.from(order);
+		// 변경된 값으로 다시 조회해서 응답
+		return OrderUpdateResponse.from(findMyOrder(orderId, memberId));
 	}
 
+	/**
+	 * 로그인한 회원의 결제대기 주문을 취소하고 주문 항목별 재고를 복구한다.
+	 *
+	 * <p>조회 후 수정하지 않고 조건부 UPDATE 한 번으로 바꾼다.
+	 * 스케줄러 만료와 동시에 들어와도 먼저 바꾼 쪽만 성공해서 재고가 두 번 복구되지 않는다.
+	 *
+	 * @throws BusinessException ORDER_NOT_FOUND 없거나 다른 회원의 주문
+	 * @throws BusinessException ORDER_NOT_CANCELLABLE 결제대기가 아닌 주문
+	 */
 	@Transactional
 	public OrderCancelResponse cancelOrder(Long orderId, AuthMember member) {
+		Long memberId = member.getMemberId();
 
-		Order order = orderRepository.findByIdAndUserIdForUpdate(orderId, member.getMemberId())
-			.orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+		int updatedRows = orderRepository.cancelMyOrderIfPending(orderId, memberId, LocalDateTime.now());
 
+		// 0건: 없거나 남의 주문이면 404, 내 주문인데 결제대기가 아니면 409
+		if (updatedRows == 0) {
+			findMyOrder(orderId, memberId);
+			throw new BusinessException(ErrorCode.ORDER_NOT_CANCELLABLE);
+		}
+
+		// 주문 항목별 재고 복구 (상품 ID 순)
 		List<OrderItem> orderItems = orderItemRepository.findAllByOrder_IdOrderByProduct_IdAsc(orderId);
-
-		order.cancel();
-
 		for (OrderItem orderItem : orderItems) {
 			productService.restoreStock(orderItem.getProduct().getId(), orderItem.getQuantity());
 		}
 
-		return OrderCancelResponse.from(order);
+		// 결제 취소 (READY -> CANCELLED)
+		paymentService.cancelPayment(orderId);
+
+		// 변경된 값으로 다시 조회해서 응답
+		return OrderCancelResponse.from(findMyOrder(orderId, memberId));
+	}
+
+	// 본인 주문 조회 (없거나 다른 회원의 주문이면 404)
+	public Order findMyOrder(Long orderId, Long memberId) {
+		return orderRepository.findByIdAndUser_Id(orderId, memberId)
+			.orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
 	}
 
 	/**

@@ -4,13 +4,12 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.BDDMockito.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -25,6 +24,7 @@ import com.kimleewontech.order.entity.OrderItem;
 import com.kimleewontech.order.enums.OrderStatus;
 import com.kimleewontech.order.repository.OrderItemRepository;
 import com.kimleewontech.order.repository.OrderRepository;
+import com.kimleewontech.payment.service.PaymentService;
 import com.kimleewontech.product.entity.Product;
 import com.kimleewontech.product.service.ProductService;
 import com.kimleewontech.user.entity.User;
@@ -47,6 +47,9 @@ class OrderServiceCancelOrderTest {
 	@InjectMocks
 	private OrderService orderService;
 
+	@Mock
+	private PaymentService paymentService;
+
 	private final AuthMember member = mock(AuthMember.class);
 
 	private Order order(OrderStatus status) {
@@ -63,11 +66,14 @@ class OrderServiceCancelOrderTest {
 
 	@Test
 	void 결제대기_주문을_취소하면_취소상태가_되고_재고가_복구된다() {
-		Order order = order(OrderStatus.PENDING_PAYMENT);
+		Order cancelledOrder = order(OrderStatus.CANCELLED);
+		ReflectionTestUtils.setField(cancelledOrder, "cancelledAt", LocalDateTime.now());
 		given(member.getMemberId()).willReturn(MEMBER_ID);
-		given(orderRepository.findByIdAndUserIdForUpdate(ORDER_ID, MEMBER_ID)).willReturn(Optional.of(order));
-		List<OrderItem> orderItems = List.of(orderItem(order, 100L, 2), orderItem(order, 200L, 3));
+		given(orderRepository.cancelMyOrderIfPending(eq(ORDER_ID), eq(MEMBER_ID), any(LocalDateTime.class)))
+			.willReturn(1);
+		List<OrderItem> orderItems = List.of(orderItem(cancelledOrder, 100L, 2), orderItem(cancelledOrder, 200L, 3));
 		given(orderItemRepository.findAllByOrder_IdOrderByProduct_IdAsc(ORDER_ID)).willReturn(orderItems);
+		given(orderRepository.findByIdAndUser_Id(ORDER_ID, MEMBER_ID)).willReturn(Optional.of(cancelledOrder));
 
 		OrderCancelResponse response = orderService.cancelOrder(ORDER_ID, member);
 
@@ -77,23 +83,27 @@ class OrderServiceCancelOrderTest {
 		then(productService).should().restoreStock(200L, 3);
 	}
 
-	@ParameterizedTest
-	@EnumSource(value = OrderStatus.class, names = "PENDING_PAYMENT", mode = EnumSource.Mode.EXCLUDE)
-	void 결제대기가_아닌_주문은_취소할_수_없고_재고도_그대로다(OrderStatus status) {
+	@Test
+	void 결제대기가_아닌_주문은_취소할_수_없고_재고도_그대로다() {
 		given(member.getMemberId()).willReturn(MEMBER_ID);
-		given(orderRepository.findByIdAndUserIdForUpdate(ORDER_ID, MEMBER_ID)).willReturn(Optional.of(order(status)));
-		given(orderItemRepository.findAllByOrder_IdOrderByProduct_IdAsc(ORDER_ID)).willReturn(List.of());
+		given(orderRepository.cancelMyOrderIfPending(eq(ORDER_ID), eq(MEMBER_ID), any(LocalDateTime.class)))
+			.willReturn(0);
+		given(orderRepository.findByIdAndUser_Id(ORDER_ID, MEMBER_ID))
+			.willReturn(Optional.of(order(OrderStatus.ORDERED)));
 
 		assertThatThrownBy(() -> orderService.cancelOrder(ORDER_ID, member))
 			.isInstanceOf(BusinessException.class)
 			.extracting("errorCode").isEqualTo(ErrorCode.ORDER_NOT_CANCELLABLE);
 		then(productService).shouldHaveNoInteractions();
+		then(orderItemRepository).shouldHaveNoInteractions();
 	}
 
 	@Test
 	void 없거나_다른_회원의_주문을_취소하면_404() {
 		given(member.getMemberId()).willReturn(MEMBER_ID);
-		given(orderRepository.findByIdAndUserIdForUpdate(ORDER_ID, MEMBER_ID)).willReturn(Optional.empty());
+		given(orderRepository.cancelMyOrderIfPending(eq(ORDER_ID), eq(MEMBER_ID), any(LocalDateTime.class)))
+			.willReturn(0);
+		given(orderRepository.findByIdAndUser_Id(ORDER_ID, MEMBER_ID)).willReturn(Optional.empty());
 
 		assertThatThrownBy(() -> orderService.cancelOrder(ORDER_ID, member))
 			.isInstanceOf(BusinessException.class)
