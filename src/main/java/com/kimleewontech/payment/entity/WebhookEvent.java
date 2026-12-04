@@ -74,19 +74,4 @@ public class WebhookEvent extends BaseEntity {
 			.receivedAt(LocalDateTime.now())
 			.build();
 	}
-
-	// 웹훅 처리 완료
-	public void markAsProcessed() {
-		this.status = WebhookEventStatus.PROCESSED;
-	}
-
-	// 웹훅 처리 대상 아님
-	public void markIgnored() {
-		this.status = WebhookEventStatus.IGNORED;
-	}
-
-	// 웹훅 처리 실패
-	public void markFailed() {
-		this.status = WebhookEventStatus.FAILED;
-	}
 }
