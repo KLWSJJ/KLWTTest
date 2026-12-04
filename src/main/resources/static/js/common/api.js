@@ -92,13 +92,15 @@ export class ApiError extends Error {
 
 async function send(method, path, body) {
     const token = auth.token;
+    // FormData(파일 업로드)는 브라우저가 multipart Content-Type(boundary 포함)을 직접 넣음
+    const isForm = body instanceof FormData;
     const res = await fetch(path, {
         method,
         headers: {
-            ...(body !== undefined ? {'Content-Type': 'application/json'} : {}),
+            ...(body !== undefined && !isForm ? {'Content-Type': 'application/json'} : {}),
             ...(token ? {Authorization: `Bearer ${token}`} : {}),
         },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
+        body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
     const text = await res.text(); // 204는 본문 없음
     let data = null;
