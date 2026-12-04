@@ -33,7 +33,8 @@ class PortOneClientTest {
 	void setUp() {
 		RestClient.Builder builder = RestClient.builder().baseUrl(BASE_URL);
 		server = MockRestServiceServer.bindTo(builder).build();
-		portOneClient = new PortOneClient(builder.build(), new PortOneProperties("secret-test", STORE_ID));
+		portOneClient = new PortOneClient(builder.build(),
+			new PortOneProperties("secret-test", STORE_ID, "webhook-secret-test"));
 	}
 
 	@Test
