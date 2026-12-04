@@ -181,7 +181,10 @@ export const api = {
     cancelOrder: (id) => request('POST', `/api/customer/orders/${id}/cancel`),
 
     // ---- 결제 ----
-    confirmPayment: (orderId, paymentId) => request('POST', '/api/customer/payments/confirm', {orderId, paymentId}),
+    confirmPayment: (orderId, portonePaymentId) => request('POST', '/api/customer/payments/confirm', {
+        orderId,
+        portonePaymentId
+    }),
     refund: (orderId, reason) => request('POST', '/api/customer/payments/refunds', {orderId, reason}),
 
     // ---- 관리자 ----
