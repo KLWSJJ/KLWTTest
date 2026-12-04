@@ -515,4 +515,16 @@ public class OrderService {
 		}
 		return daily;
 	}
+
+	/**
+	 * 결제대기 주문을 주문완료로 변경한다. (결제 확인 · 웹훅에서 호출)
+	 *
+	 * @param orderId 주문완료 처리할 주문 ID
+	 * @param paidAt  PortOne이 알려 준 결제 시각
+	 * @return 1이면 변경 성공, 0이면 이미 처리됐거나 결제대기가 아닌 주문
+	 */
+	@Transactional
+	public int completeOrderIfPending(Long orderId, LocalDateTime paidAt) {
+		return orderRepository.completeIfPending(orderId, paidAt, LocalDateTime.now());
+	}
 }
