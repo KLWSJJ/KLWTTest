@@ -52,11 +52,6 @@ if (initLayout({auth: true})) {
             if (!address) return setFieldError(f.elements.shippingAddress, '배송지를 입력해 주세요');
             if (address.length > 255) return setFieldError(f.elements.shippingAddress, '배송지는 255자 이하예요');
 
-            // const {storeId, channelKey} = document.body.dataset;
-            // if (!storeId || !channelKey || typeof PortOne === 'undefined') {
-            //     return toast('결제 설정이 없어요 (portone.store-id · channel-key 확인)', 'error');
-            // }
-
             // 1) 주문 생성: 재고 차감 + 결제 READY, portonePaymentId 발급
             let order;
             try {
@@ -92,7 +87,7 @@ if (initLayout({auth: true})) {
                 res = {code: 'SDK_ERROR', message: err?.message};
             }
 
-            // 창을 닫았거나 PG 오류 → confirm 부르지 않음 (부르면 서버가 주문을 취소함)
+            // 창을 닫았거나 PG 오류 → confirm 부르지 않음 (주문은 결제대기로 남고 30분 뒤 자동 만료) ★
             if (res?.code !== undefined) {
                 flash(res.message || '결제가 완료되지 않았어요. 주문은 결제대기로 남아 있어요');
                 return go(`/orders/${oid(order)}`);
@@ -103,8 +98,10 @@ if (initLayout({auth: true})) {
                 await api.confirmPayment(oid(order), order.portonePaymentId);
                 flash('결제가 완료됐어요');
             } catch (err) {
-                if (err.status === 400) flash(err.message); // PAYMENT_NOT_PAID · AMOUNT_MISMATCH → 주문 취소됨
-                else flash('결제 확인 중이에요. 잠시 후 주문 내역에서 확인해 주세요'); // 500 · 네트워크 → 웹훅이 반영
+                // ★ 4xx: 서버가 확인한 결과 (PAYMENT_NOT_PAID · AMOUNT_MISMATCH 등) → 주문은 결제대기로 남음
+                // ★ 5xx · 네트워크: 확인만 실패한 것 → 실제 결제됐다면 웹훅이 반영
+                if (err.status >= 400 && err.status < 500) flash(err.message);
+                else flash('결제 확인 중이에요. 잠시 후 주문 내역에서 확인해 주세요');
             }
             go(`/orders/${oid(order)}`);
         });
