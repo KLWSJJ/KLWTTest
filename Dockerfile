@@ -10,9 +10,7 @@ COPY build/libs/app.jar app.jar
 USER 1000:1000
 
 # 컨테이너 메모리의 75%까지 힙 사용
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0 -Duser.timezone=Asia/Seoul"
-
-ENV TZ=Asia/Seoul
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75.0"
 
 EXPOSE 8080
 
