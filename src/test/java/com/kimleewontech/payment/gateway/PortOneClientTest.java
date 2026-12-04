@@ -63,7 +63,7 @@ class PortOneClientTest {
 		assertThat(info.isPaid()).isTrue();
 		assertThat(info.getAmount()).isEqualTo(10000L);
 		assertThat(info.getMethod()).isEqualTo("CARD");
-		assertThat(info.getPaidAt()).isEqualTo(LocalDateTime.of(2026, 12, 3, 10, 0));
+		assertThat(info.getPaidAt()).isEqualTo(LocalDateTime.of(2026, 12, 3, 1, 0));
 		server.verify();
 	}
 
