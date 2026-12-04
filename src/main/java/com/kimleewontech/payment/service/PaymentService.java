@@ -9,7 +9,9 @@ import com.kimleewontech.common.exception.BusinessException;
 import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.order.entity.Order;
 import com.kimleewontech.payment.entity.Payment;
+import com.kimleewontech.payment.entity.Refund;
 import com.kimleewontech.payment.repository.PaymentRepository;
+import com.kimleewontech.payment.repository.RefundRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -19,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 public class PaymentService {
 
 	private final PaymentRepository paymentRepository;
+	private final RefundRepository refundRepository;
 
 	// 주문 생성 때 OrderService가 호출 → 응답에 넣을 portonePaymentId 반환
 	@Transactional
@@ -64,5 +67,12 @@ public class PaymentService {
 	@Transactional
 	public void refundPayment(Long orderId) {
 		findPaymentByOrderId(orderId).refund();
+	}
+
+	// 환불 이력 저장 (환불 시퀀스 -> 8번 refunds 저장)
+	@Transactional
+	public Refund createRefund(Order order, String reason) {
+		Payment payment = findPaymentByOrderId(order.getId());
+		return refundRepository.save(Refund.create(order, payment.getAmount(), reason));
 	}
 }

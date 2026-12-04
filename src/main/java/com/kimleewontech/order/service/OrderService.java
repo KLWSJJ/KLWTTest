@@ -374,6 +374,28 @@ public class OrderService {
 			.orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
 	}
 
+	// 환불: PortOne 취소 성공 후 Facade가 호출
+	@Transactional
+	public Order refundOrder(Long orderId, Long userId) {
+		// 다시 조회(락 없음)
+		Order order = orderRepository.findByIdAndUser_Id(orderId, userId)
+			.orElseThrow(() -> new BusinessException(ErrorCode.ORDER_NOT_FOUND));
+
+		// 주문 항목 조회 (재고를 얼마나 돌려줄지)
+		List<OrderItem> orderItems = orderItemRepository.findAllByOrder_IdOrderByProduct_IdAsc(orderId);
+
+		// 주문 REFUNDED + refundedAt
+		// 환불 가능 상태가 아니면 NOT_REFUNDABLE
+		order.refund();
+
+		// 재고 복구
+		for (OrderItem orderItem : orderItems) {
+			productService.restoreStock(orderItem.getProduct().getId(), orderItem.getQuantity());
+		}
+
+		return order;
+	}
+
 	/**
 	 * 직접 지정한 조회 기간(startDate · endDate)을 검증한다.
 	 *
