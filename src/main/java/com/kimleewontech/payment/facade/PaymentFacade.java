@@ -8,8 +8,11 @@ import com.kimleewontech.common.exception.ErrorCode;
 import com.kimleewontech.order.entity.Order;
 import com.kimleewontech.order.service.OrderService;
 import com.kimleewontech.payment.dto.info.PaymentGatewayInfo;
+import com.kimleewontech.payment.dto.request.PaymentRefundRequest;
 import com.kimleewontech.payment.dto.response.PaymentConfirmResponse;
+import com.kimleewontech.payment.dto.response.PaymentRefundResponse;
 import com.kimleewontech.payment.entity.Payment;
+import com.kimleewontech.payment.entity.Refund;
 import com.kimleewontech.payment.gateway.PaymentGateway;
 import com.kimleewontech.payment.service.PaymentService;
 
@@ -71,5 +74,37 @@ public class PaymentFacade {
 			// 2-4. 결제 READY → PAID + 결제수단, 결제 시각 저장
 			paymentService.completePayment(portonePaymentId, info.getMethod(), info.getPaidAt());
 		});
+	}
+
+	// 환불 (명세 처리 순서 1 → 2 → 3)
+	public PaymentRefundResponse refund(Long memberId, PaymentRefundRequest request) {
+
+		// ===== 1. 조회 (락 없음) - 3, 4번 화살표 =====
+		// 없거나 남의 주문이면 404
+		Order order = orderService.findMyOrder(request.getOrderId(), memberId);
+		Payment payment = paymentService.findPaymentByOrderId(order.getId());
+
+		// 환불 가능 확인: 주문완료 · 상품준비중 + 결제 PAID, 아니면 409
+		if (!order.isRefundable() || !payment.isPaid()) {
+			throw new BusinessException(ErrorCode.NOT_REFUNDABLE);
+		}
+
+		// ===== 2. PortOne 결제 취소 (트랜잭션 밖) - 5, 6번 화살표 =====
+		// 실패: PortOneClient가 502 던짐 -> 주문, 재고는 그대로
+		paymentGateway.cancelPayment(payment.getPortonePaymentId(), request.getReason());
+
+		// ===== 3. 다시 조회 + DB 변경 (한 트랜잭션) - 7, 8번 화살표 =====
+		// 아래 블록 안에서 하나라도 실패하면 블록 안의 저장이 전부 취소됨
+		Refund refund = transactionTemplate.execute(status -> {
+			// 7번: 주문 REFUNDED + refundedAt + 재고 복구
+			Order refundOrder = orderService.refundOrder(order.getId(), memberId);
+			// 8번: 결제 PAID -> REFUNDED
+			paymentService.refundPayment(order.getId());
+			// 8번: refunds 저장
+			return paymentService.createRefund(refundOrder, request.getReason());
+		});
+
+		// ===== 응답 - 9번 화살표 =====
+		return PaymentRefundResponse.from(refund);
 	}
 }
