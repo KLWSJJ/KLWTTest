@@ -67,7 +67,10 @@ public class UserService {
 
 	// 관리자 주문 상세에서 사용
 	public UserOrderDetailedInfo findOrderDetailedInfo(Long userId) {
-		User user = findUser(userId);
+
+		//탈퇴/삭제된 회원도 조회
+		User user = userRepository.findById(userId)
+			.orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
 		return UserOrderDetailedInfo.from(user);
 	}
