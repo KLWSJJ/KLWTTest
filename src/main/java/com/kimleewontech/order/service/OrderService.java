@@ -2,6 +2,8 @@ package com.kimleewontech.order.service;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -60,6 +62,8 @@ public class OrderService {
 	private static final OrderPeriod DEFAULT_PERIOD = OrderPeriod.THREE_MONTHS;
 	private static final int MAX_SEARCH_YEARS = 5;
 	private static final int DEFAULT_PAGE_SIZE = 10;
+	// 날짜 검색 · 매출 집계의 "하루" 기준 (DB는 UTC 저장)
+	private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
 	// 회원 주문 집계 대상 상태 (주문완료 ~ 배송완료)
 	private static final List<OrderStatus> PAID_STATUSES = List.of(
@@ -268,8 +272,8 @@ public class OrderService {
 			start = end.minusMonths(period.getMonths());
 		} else {
 			validateCustomPeriod(request);
-			start = request.getStartDate().atStartOfDay();
-			end = request.getEndDate().plusDays(1).atStartOfDay();
+			start = toUtcStartOfDay(request.getStartDate());
+			end = toUtcStartOfDay(request.getEndDate().plusDays(1));
 		}
 
 		// 페이지, 개수, 정렬 (null이면 기본값)
@@ -417,7 +421,7 @@ public class OrderService {
 		// null 검사를 isAfter · isBefore보다 먼저 해야 NPE가 안 남
 		if (request.getPeriod() != null || startDate == null || endDate == null || startDate.isAfter(endDate)
 			|| startDate.isBefore(
-			LocalDate.now().minusYears(MAX_SEARCH_YEARS))) {
+			LocalDate.now(KST).minusYears(MAX_SEARCH_YEARS))) {
 			throw new BusinessException(ErrorCode.ORDER_PERIOD_INVALID);
 		}
 
@@ -490,14 +494,14 @@ public class OrderService {
 	 *
 	 * <ul>
 	 *   <li>결제는 paid_at, 환불은 refunded_at 기준 (결제 후 환불된 주문은 결제한 날 +, 환불한 날 −)</li>
-	 *   <li>from ~ to 둘 다 포함: from 0시 이상 ~ (to 다음 날) 0시 미만으로 비교</li>
+	 *   <li>from ~ to 둘 다 포함, 한국 날짜 기준: from 0시(KST) 이상 ~ (to 다음 날) 0시(KST) 미만 (DB는 UTC라 변환해서 비교)</li>
 	 *   <li>날짜별 합계는 주문이 있는 날만 (빈 날 채우기는 호출하는 쪽에서)</li>
 	 * </ul>
 	 */
 	public OrderSalesInfo findSalesSummary(LocalDate from, LocalDate to) {
-		// 1. 날짜 → 시각 (예: 11/1 ~ 11/30 → 11/1 00:00 이상, 12/1 00:00 미만)
-		LocalDateTime start = from.atStartOfDay();
-		LocalDateTime end = to.plusDays(1).atStartOfDay();
+		// 1. 한국 날짜 → UTC 시각 (예: 11/1 ~ 11/30 → 10/31 15:00 이상, 11/30 15:00 미만)
+		LocalDateTime start = toUtcStartOfDay(from);
+		LocalDateTime end = toUtcStartOfDay(to.plusDays(1));
 
 		// 2. 기간 합계
 		OrderRepository.SalesTotal paid = orderRepository.sumPaid(start, end);
@@ -536,6 +540,11 @@ public class OrderService {
 			daily.add(OrderDailySalesInfo.of(entry.getKey(), values[0], values[1], values[2]));
 		}
 		return daily;
+	}
+
+	// 한국 날짜의 0시 → UTC 시각 (예: 12/4 → 12/3 15:00)
+	private LocalDateTime toUtcStartOfDay(LocalDate kstDate) {
+		return kstDate.atStartOfDay(KST).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
 	}
 
 	/**
