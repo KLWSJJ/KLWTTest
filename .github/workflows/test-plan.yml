@@ -29,7 +29,10 @@ jobs:
             이슈 #${{ github.event.issue.number }} 의 테스트 계획을 세운다.
 
             1. `gh issue view ${{ github.event.issue.number }} --comments` 로 이슈 내용과 이전 계획·피드백 댓글을 읽는다.
-            2. test-planner 에이전트에게 대상 클래스와 피드백을 넘겨 테스트 케이스 표를 받는다.
+            2. test-planner 에이전트를 `run_in_background: false` 로 호출해 결과가 나올 때까지 기다린다.
+               - 백그라운드로 실행하지 않는다.
+               - 결과를 받기 전에 작업을 끝내지 않는다.
+               - 대상 클래스와 피드백을 넘겨 테스트 케이스 표를 받는다.
             3. 결과를 이슈 댓글로 남긴다. 파일을 만들지 말고 아래 형식으로 실행한다:
                gh issue comment ${{ github.event.issue.number }} --body-file - <<'EOF'
                (계획 내용)
