@@ -1,4 +1,46 @@
-name: test-plan.yml
+name: AI Test Plan
 on:
+  issues:
+    types: [ labeled ]
+
+concurrency:
+  group: ai-test-${{ github.event.issue.number }}
 
 jobs:
+  plan:
+    if: github.event.label.name == 'agent-test-plan'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: develop
+
+      - uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            이슈 #${{ github.event.issue.number }} 의 테스트 계획을 세운다.
+
+            1. `gh issue view ${{ github.event.issue.number }} --comments` 로 이슈 내용과 이전 계획·피드백 댓글을 읽는다.
+            2. test-planner 에이전트에게 대상 클래스와 피드백을 넘겨 테스트 케이스 표를 받는다.
+            3. 결과를 이슈 댓글로 남긴다. 파일을 만들지 말고 아래 형식으로 실행한다:
+               gh issue comment ${{ github.event.issue.number }} --body-file - <<'EOF'
+               (계획 내용)
+               EOF
+            4. 댓글 마지막에 다음 문구를 넣는다:
+               "검토 후 ❓ / ⚠️ 항목에 댓글로 답하고 `agent-test-approved` 라벨을 추가하면 테스트 작성이 시작됩니다."
+          claude_args: |
+            --max-turns 30
+            --allowedTools "Agent,Read,Glob,Grep,Bash(gh issue view:*),Bash(gh issue comment:*)"
+
+      - if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue comment ${{ github.event.issue.number }} --body "⚠️ 테스트 계획 생성에 실패했습니다. [실행 로그](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})"
