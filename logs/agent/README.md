@@ -1,6 +1,6 @@
 # 에이전트 행동 기록 (모니터링)
 
-- 누가 쓰나: 사람이 아니라 `.claude/hooks/log-tool.sh` 훅이 자동으로 쓴다.
+- 누가 쓰나: 사람이 아니라 `.claude/hooks/log-tools.sh` 훅이 자동으로 쓴다.
 - 언제 쓰나: 에이전트가 도구(Read, Write, Bash, Skill, Agent 등)를 쓸 때마다 한 줄씩.
 - 파일: 날짜별 `YYYY-MM-DD.log`
 - 형식: `시간 | 도구 | 대상(파일 경로, 명령어, 스킬 이름 등)`
