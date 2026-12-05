@@ -14,7 +14,11 @@ assignees: ''
 
 ## 🎯 테스트 대상
 
-<!-- 클래스명 또는 API를 적어 주세요. 예) AdminProductService, PATCH /api/admin/products/{productId}/status -->
+<!-- 클래스명 또는 API를 적어 주세요. 예) AdminProductService -->
+
+## 🔎 대상 메서드 (선택)
+
+<!-- 비워 두면 전체 public 메서드. 예) updateStatus, deleteProduct -->
 
 ## 🧪 테스트 종류
 
