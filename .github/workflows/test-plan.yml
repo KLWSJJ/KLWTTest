@@ -37,8 +37,18 @@ jobs:
                gh issue comment ${{ github.event.issue.number }} --body-file - <<'EOF'
                (계획 내용)
                EOF
-            4. 댓글 마지막에 다음 문구를 넣는다:
-               "검토 후 ❓ / ⚠️ 항목에 댓글로 답하고 `agent-test-approved` 라벨을 추가하면 테스트 작성이 시작됩니다."
+            4. 댓글 마지막에 아래 안내와 답변 양식을 넣는다. ❓ 번호는 위 계획의 번호와 맞춘다:
+
+               ---
+               검토 후 아래 양식을 복사해 새 댓글로 답하고 `agent-test-approved` 라벨을 추가하면 테스트 작성이 시작됩니다.
+               ```
+               ## ✅ 승인
+               ### ❓ 답변
+               1. 제안대로.
+               2. 제안대로.
+               ### ⚠️ 처리
+               - 이번 테스트 범위 밖.
+               ```
           claude_args: |
             --max-turns 30
             --allowedTools "Agent,Read,Glob,Grep,Bash(gh issue view:*),Bash(gh issue comment:*)"
